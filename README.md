@@ -41,4 +41,4 @@ màn hình chờ cũ và có nút khôi phục. **Bấm khôi phục trước kh
 
 ## Chưa có
 
-Khóa kiosk (cần Device Owner, phải thử trên máy thật) · trang quản trị từ xa · logo chính thức (đang dùng hình tạm) · đổi logo khởi động (tùy hãng, không làm chung được).
+Khóa kiosk (cần Device Owner, phải thử trên máy thật) · trang quản trị từ xa · đổi logo khởi động (tùy hãng, không làm chung được).
