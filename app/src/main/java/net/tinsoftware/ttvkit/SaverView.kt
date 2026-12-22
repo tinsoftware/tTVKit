@@ -149,7 +149,8 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
         val content = c.qrContent() ?: return null
         return column(Gravity.CENTER_HORIZONTAL).apply {
             val img = runCatching { ui.qr(content, 210) }.getOrNull() ?: return null
-            addView(img)
+            // không theo bề rộng của chữ bên dưới – nhãn dài làm khung trắng bị kéo rộng
+            addView(img, LinearLayout.LayoutParams(-2, -2))
             val label = c.qrLabel.ifEmpty { if (c.qr == "wifi") "Wi-Fi: ${c.ssid}" else "" }
             if (label.isNotEmpty()) addView(ui.shadow(ui.text(28, ui.bold)).apply {
                 text = label; gravity = Gravity.CENTER; maxWidth = ui.px(420); maxLines = 2
