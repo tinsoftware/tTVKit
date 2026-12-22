@@ -55,7 +55,7 @@ cho chính app) và hiện trên app khác (Android đòi quyền này mới cho
 - `gradle :app:testDebugUnitTest :app:lintDebug :app:assembleRelease` (JDK 17+, Android SDK 35).
 - Khóa ký chính thức: chạy `scripts/tao-khoa.bat` trên Windows (chỉ dùng công cụ có sẵn), giữ kỹ thư mục khóa, đưa 2 secret lên GitHub theo hướng dẫn trong đó.
   Build tại chỗ thì đặt `TTVKIT_KEYSTORE`, `TTVKIT_KEYSTORE_PASS`, `TTVKIT_KEY_ALIAS`, `TTVKIT_KEY_PASS`; không đặt thì ký bằng khóa thử – bản ký khác khóa không cài đè lên nhau được. Không commit khóa.
-- Phát hành: đẩy thẻ `v1.2.3` – `.github/workflows/build.yml` ký, tạo Release và `tDesKit-TV-update.json` (cần secret `TTVKIT_KEYSTORE_B64`, `TTVKIT_KEYSTORE_PASS`). Mất khóa là không cập nhật được cho TV đã cài nữa.
+- Phát hành: tăng số phiên bản trong `app/build.gradle.kts`, rồi trên GitHub vào Actions › build › Run workflow › tích Phát hành (hoặc đẩy thẻ `v1.2.3`) – `.github/workflows/build.yml` ký, tạo Release và `tDesKit-TV-update.json` (cần secret `TTVKIT_KEYSTORE_B64`, `TTVKIT_KEYSTORE_PASS`). Mất khóa là không cập nhật được cho TV đã cài nữa.
 - Thử cập nhật: build với `TTVKIT_VERSION` và `TTVKIT_UPDATE_URL` (được phép là http) trỏ về máy chủ thử.
 - `Config.kt` cấu hình (mọi giá trị vào đều được chỉnh về hợp lệ) · `Store.kt` tệp + hồ sơ · `SaverView.kt`, `BackgroundView.kt` hình ảnh ·
   `Screens.kt` dịch vụ màn hình chờ, các màn hình · `WebServer.kt` + `assets/web.html` trang tùy chỉnh · `Net.kt` thời tiết, đồng bộ · `Lunar.kt` âm lịch · `Widgets.kt` widget + bố cục mẫu

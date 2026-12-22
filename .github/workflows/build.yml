@@ -1,11 +1,17 @@
 # Mỗi lần đẩy mã: kiểm tra + build bản thử (ký khóa thử của máy build, không dùng để phát hành).
-# Đẩy thẻ v1.2.3: build ký khóa chính thức rồi tạo Release kèm tDesKit-TV-update.json – app trên TV và tDesKit trên PC
+# Actions › build › Run workflow › tích Phát hành (hoặc đẩy thẻ v1.2.3): build ký khóa chính thức rồi tạo Release kèm tDesKit-TV-update.json – app trên TV và tDesKit trên PC
 # đọc tệp này để cập nhật. Cần các secret: TTVKIT_KEYSTORE_B64, TTVKIT_KEYSTORE_PASS (tạo bằng scripts/tao-khoa.bat).
 name: build
 on:
   push:
     branches: ['**']
     tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Phát hành bản mới (số phiên bản lấy trong app/build.gradle.kts)'
+        type: boolean
+        default: false
 permissions:
   contents: write
 jobs:
@@ -21,9 +27,20 @@ jobs:
       - name: Khóa ký chính thức
         env:
           KEY: ${{ secrets.TTVKIT_KEYSTORE_B64 }}
+          RELEASE: ${{ inputs.release }}
           TTVKIT_KEYSTORE_PASS: ${{ secrets.TTVKIT_KEYSTORE_PASS }}
         run: |
-          case "$GITHUB_REF" in refs/tags/*) echo "TTVKIT_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"; need=1;; *) need=0;; esac
+          need=0
+          case "$GITHUB_REF" in refs/tags/v*) need=1; ver=${GITHUB_REF_NAME#v};; esac
+          if [ "$RELEASE" = true ]; then
+            [ "$GITHUB_REF" = refs/heads/main ] || { echo '::error::Chỉ phát hành từ nhánh main'; exit 1; }
+            need=1; ver=$(sed -n 's/.*TTVKIT_VERSION") ?: "\([0-9.]*\)".*/\1/p' app/build.gradle.kts)
+            if git ls-remote --exit-code --tags origin "refs/tags/v$ver" >/dev/null; then echo "::error::v$ver đã phát hành – tăng số phiên bản trong app/build.gradle.kts"; exit 1; fi
+          fi
+          if [ $need = 1 ]; then
+            echo "$ver" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::Số phiên bản không hợp lệ: $ver"; exit 1; }
+            echo "TTVKIT_VERSION=$ver" >> "$GITHUB_ENV"; echo "REL_TAG=v$ver" >> "$GITHUB_ENV"
+          fi
           miss=""
           [ -n "$KEY" ] || miss="$miss TTVKIT_KEYSTORE_B64"
           [ -n "$TTVKIT_KEYSTORE_PASS" ] || miss="$miss TTVKIT_KEYSTORE_PASS"
@@ -43,14 +60,14 @@ jobs:
           TTVKIT_KEY_PASS: ${{ secrets.TTVKIT_KEYSTORE_PASS }}
         run: gradle -q lintDebug testDebugUnitTest assembleRelease
       - name: Release
-        if: startsWith(github.ref, 'refs/tags/')
+        if: env.REL_TAG != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python3 scripts/release.py "${GITHUB_REF_NAME#v}" app/build/outputs/apk/release/app-release.apk out
+          python3 scripts/release.py "$TTVKIT_VERSION" app/build/outputs/apk/release/app-release.apk out
           # bản nháp trước, đủ tệp rồi mới công bố – TV không gặp bản thiếu tệp
-          gh release create "$GITHUB_REF_NAME" out/* --draft --generate-notes --title "tDesKit cho Android TV ${GITHUB_REF_NAME#v}"
-          gh release edit "$GITHUB_REF_NAME" --draft=false --latest
+          gh release create "$REL_TAG" out/* --draft --target "$GITHUB_SHA" --generate-notes --title "tDesKit cho Android TV $TTVKIT_VERSION"
+          gh release edit "$REL_TAG" --draft=false --latest
   # scripts/tao-khoa.bat chạy thật trên Windows: tạo khóa bỏ đi, ký APK bằng khóa đó, chạy lại không ghi đè
   key-tool:
     runs-on: windows-latest
