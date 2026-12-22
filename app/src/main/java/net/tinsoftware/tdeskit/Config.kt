@@ -40,6 +40,8 @@ data class Config(
     val widgets: List<String>, val welcome: String, val quotes: String, val dates: String,
     val world1: String, val world2: String, val world3: String, val world4: String, val ticker: Boolean,
     val font: String, val textColor: String, val clockColor: String, val clockStyle: String, val clockSec: Boolean, val bgStyle: String,
+    val occasion: String, val greeting: String, val greetSub: String, val greetCount: Boolean, val effect: String,
+    val music: Boolean, val musicVol: Int, val videoSrc: String, val youtube: String, val videoSound: Boolean,
     val homeApps: List<String>, val syncUrl: String,
 ) {
     /** Chữ phụ (khẩu hiệu, ngày âm…): nhạt hơn chữ chính một chút. Màu ARGB. */
@@ -49,11 +51,14 @@ data class Config(
         return 0xFF000000.toInt() or ((v shr 16 and 255) * 9 / 10 shl 16) or ((v shr 8 and 255) * 9 / 10 shl 8) or ((v and 255) * 9 / 10)
     }
 
+    /** Video YouTube đang dùng cho bố cục video; null = phát tệp trên TV. */
+    fun youtubeId(): String? = if (layout == "video" && videoSrc == "youtube") Occasion.youtubeId(youtube) else null
+
     /** Nội dung mã QR trên màn hình chờ; null = không hiện. */
     fun qrContent(): String? = when (qr) {
         "link" -> qrLink.ifBlank { null }
         // đã có widget Wi-Fi thì không hiện trùng ở góc
-        "wifi" -> if (layout != "float" && "wifi" in widgets) null else wifiContent()
+        "wifi" -> if (layout != "float" && layout != "video" && "wifi" in widgets) null else wifiContent()
         else -> null
     }
 
@@ -78,6 +83,8 @@ data class Config(
         .put("world1", world1).put("world2", world2).put("world3", world3).put("world4", world4).put("ticker", ticker)
         .put("font", font).put("textColor", textColor).put("clockColor", clockColor)
         .put("clockStyle", clockStyle).put("clockSec", clockSec).put("bgStyle", bgStyle)
+        .put("occasion", occasion).put("greeting", greeting).put("greetSub", greetSub).put("greetCount", greetCount).put("effect", effect)
+        .put("music", music).put("musicVol", musicVol).put("videoSrc", videoSrc).put("youtube", youtube).put("videoSound", videoSound)
         .put("homeApps", JSONArray(homeApps)).put("syncUrl", syncUrl)
 
     companion object {
@@ -107,7 +114,7 @@ data class Config(
             j.optJSONArray("homeApps")?.let { a -> for (i in 0 until minOf(a.length(), 200)) apps += a.optString(i).take(200) }
             return Config(
                 company = str("company", 80), slogan = str("slogan", 160), accent = hex("accent", "#3D9BFF"),
-                layout = pick("layout", "corner", "center", "board", "float"),
+                layout = pick("layout", "corner", "center", "board", "float", "greet", "video"),
                 bgMode = pick("bgMode", "gradient", "media"),
                 color1 = hex("color1", "#0F172A"), color2 = hex("color2", "#1D4ED8"),
                 slideSec = num("slideSec", 12.0, 5.0, 600.0).toInt(),
@@ -126,6 +133,11 @@ data class Config(
                 font = pick("font", *Decor.FONTS.toTypedArray()), textColor = hex("textColor", "#FFFFFF"), clockColor = hex("clockColor", "#FFFFFF"),
                 clockStyle = pick("clockStyle", *Decor.CLOCKS.toTypedArray()), clockSec = j.optBoolean("clockSec", false),
                 bgStyle = pick("bgStyle", *Decor.BACKS.toTypedArray()),
+                occasion = j.optString("occasion").let { id -> if (Occasion.ALL.any { it.id == id }) id else "" },
+                greeting = str("greeting", 120), greetSub = str("greetSub", 160), greetCount = j.optBoolean("greetCount", false),
+                effect = pick("effect", *Occasion.EFFECTS.toTypedArray()),
+                music = j.optBoolean("music", false), musicVol = num("musicVol", 60.0, 0.0, 100.0).toInt(),
+                videoSrc = pick("videoSrc", "file", "youtube"), youtube = str("youtube", 300), videoSound = j.optBoolean("videoSound", false),
                 homeApps = apps,
                 syncUrl = str("syncUrl", 500).let { if (it.startsWith("https://")) it else "" },
             )

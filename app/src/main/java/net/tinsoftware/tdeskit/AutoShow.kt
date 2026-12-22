@@ -13,7 +13,6 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 
@@ -33,9 +32,33 @@ object AutoShow {
     /** Android 10+ chỉ cho app nền mở màn hình khi có quyền "Hiện trên ứng dụng khác". */
     fun allowed(ctx: Context) = Build.VERSION.SDK_INT < 29 || Settings.canDrawOverlays(ctx)
 
-    fun start(ctx: Context, boot: Boolean = false) {
+    /** Ghi lại TV đã báo gì và có mở được không, để bảng chọn nói rõ đang vướng ở đâu. */
+    fun note(ctx: Context, event: String?, result: String) {
+        val e = ShareActivity.prefs(ctx).edit().putString("autoResult", result)
+        if (event != null) e.putString("autoEvent", event).putLong("autoAt", System.currentTimeMillis())
+        e.apply()
+    }
+
+    fun status(ctx: Context): String {
+        val p = ShareActivity.prefs(ctx)
+        val at = p.getLong("autoAt", 0)
+        val lines = ArrayList<String>()
+        lines += ctx.getString(if (!on(ctx)) R.string.auto_s_off else if (allowed(ctx)) R.string.auto_s_ok else R.string.auto_s_perm)
+        if (on(ctx) && !allowed(ctx)) lines += "adb shell appops set ${ctx.packageName} SYSTEM_ALERT_WINDOW allow"
+        if (!on(ctx)) return lines[0]
+        if (at == 0L) lines += ctx.getString(R.string.auto_s_never)
+        else lines += ctx.getString(
+            when (p.getString("autoResult", "")) { "ok" -> R.string.auto_s_opened; "blocked" -> R.string.auto_s_blocked; else -> R.string.auto_s_wait },
+            java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(java.util.Date(at)),
+            ctx.getString(when (p.getString("autoEvent", "")) { "boot" -> R.string.auto_e_boot; "test" -> R.string.auto_e_test; else -> R.string.auto_e_wake }))
+        return lines.joinToString("\n\n")
+    }
+
+    fun test(ctx: Context) = start(ctx, "test")
+
+    fun start(ctx: Context, event: String? = null) {
         if (!on(ctx)) return
-        val i = Intent(ctx, WakeService::class.java).putExtra("boot", boot)
+        val i = Intent(ctx, WakeService::class.java).putExtra("event", event)
         runCatching { if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i) }
             .onFailure { Log.w("tDesKit", "autoshow: $it") }
     }
@@ -44,7 +67,7 @@ object AutoShow {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, i: Intent) {
         when (i.action) {
-            Intent.ACTION_BOOT_COMPLETED, "android.intent.action.QUICKBOOT_POWERON" -> AutoShow.start(ctx, true)
+            Intent.ACTION_BOOT_COMPLETED, "android.intent.action.QUICKBOOT_POWERON" -> AutoShow.start(ctx, "boot")
             Intent.ACTION_MY_PACKAGE_REPLACED -> AutoShow.start(ctx)
         }
     }
@@ -52,18 +75,20 @@ class BootReceiver : BroadcastReceiver() {
 
 class WakeService : Service() {
     private val main = Handler(Looper.getMainLooper())
-    private var offAt = 0L
     private val screen = object : BroadcastReceiver() {
         override fun onReceive(ctx: Context, i: Intent) {
             if (i.action == Intent.ACTION_SCREEN_OFF) {
-                offAt = SystemClock.elapsedRealtime()
+                asleep(true)
                 main.removeCallbacksAndMessages(null)
-            } else if (offAt > 0) {
-                offAt = 0
-                show(700)
+            } else {
+                asleep(false)
+                show("wake")
             }
         }
     }
+
+    /** Ghi xuống đĩa: TV có thể đóng app lúc ngủ rồi mới dựng lại sau khi bật. */
+    private fun asleep(v: Boolean) = ShareActivity.prefs(this).edit().putBoolean("autoAsleep", v).commit()
 
     override fun onBind(i: Intent?): IBinder? = null
 
@@ -82,7 +107,12 @@ class WakeService : Service() {
 
     override fun onStartCommand(i: Intent?, flags: Int, id: Int): Int {
         if (!AutoShow.on(this)) stopSelf()
-        else if (i?.getBooleanExtra("boot", false) == true) show(1500)
+        else {
+            val event = i?.getStringExtra("event")
+            val awake = (getSystemService(POWER_SERVICE) as android.os.PowerManager).isInteractive
+            if (event != null) { asleep(false); show(event) }
+            else if (awake && ShareActivity.prefs(this).getBoolean("autoAsleep", false)) { asleep(false); show("wake") }
+        }
         return START_STICKY
     }
 
@@ -92,10 +122,13 @@ class WakeService : Service() {
         super.onDestroy()
     }
 
-    /** Màn hình chính của TV thường mở sau và che mất: thử lại một lần, rồi thôi để không tranh chỗ với người đang bấm remote. */
-    private fun show(delay: Long) {
+    /** Màn hình chính của TV thường mở sau và che mất: thử lại vài lần, rồi thôi để không tranh chỗ với người đang bấm remote. */
+    private fun show(event: String) {
         main.removeCallbacksAndMessages(null)
-        for (t in longArrayOf(delay, delay + 5000)) main.postDelayed({
+        AutoShow.note(this, event, "")
+        val times = when (event) { "boot" -> longArrayOf(1500, 6500, 13000); "test" -> longArrayOf(4000); else -> longArrayOf(700, 5700) }
+        for (t in times) main.postDelayed({ AutoShow.note(this, null, if (PreviewActivity.visible) "ok" else "blocked") }, t + 3500)
+        for (t in times) main.postDelayed({
             if (AutoShow.on(this) && !PreviewActivity.visible && ShareState.state == "idle") runCatching {
                 startActivity(Intent(this, PreviewActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
             }.onFailure { Log.w("tDesKit", "autoshow: $it") }

@@ -35,6 +35,7 @@ object Store {
 
     val media get() = File(dir, "media")
     val logo get() = File(dir, "logo.png")
+    val music get() = File(dir, "music")
 
     /** Đã soạn hoặc nhận màn hình tTVKit ít nhất một lần. */
     val configured get() = File(dir, "config.json").exists()
@@ -42,6 +43,7 @@ object Store {
     fun init(ctx: Context) {
         dir = File(ctx.filesDir, "brand").apply { mkdirs() }
         media.mkdirs()
+        music.mkdirs()
         dir.listFiles { f -> f.name.startsWith("tmp-") }?.forEach { it.deleteRecursively() }
         config = Config.from(runCatching { JSONObject(File(dir, "config.json").readText()) }.getOrDefault(JSONObject()))
     }
@@ -68,11 +70,15 @@ object Store {
         else -> null
     }
 
+    fun songs(): List<File> = music.listFiles { f -> isSong(f.name) }?.sortedBy { it.name.lowercase() } ?: emptyList()
+
+    private fun isSong(name: String) = name.substringAfterLast('.', "").lowercase() in listOf("mp3", "m4a", "aac", "ogg", "opus", "flac", "wav")
+
     /** Tên tệp an toàn (không đường dẫn, không ký tự lạ); null nếu không phải ảnh / video. */
-    fun safeName(name: String): String? {
+    fun safeName(name: String, song: Boolean = false): String? {
         val base = name.substringAfterLast('/').substringAfterLast('\\')
         val clean = base.replace(Regex("[^\\p{L}\\p{N}._ -]"), "_").trimStart('.', ' ').takeLast(100)
-        return if (kind(clean) == null || clean.substringBeforeLast('.').isBlank()) null else clean
+        return if ((if (song) !isSong(clean) else kind(clean) == null) || clean.substringBeforeLast('.').isBlank()) null else clean
     }
 
     fun tmpFile() = File(dir, "tmp-" + UUID.randomUUID())
@@ -100,6 +106,7 @@ object Store {
         }
         if (logo.exists()) add(logo, "logo.png")
         mediaFiles().forEach { add(it, "media/" + it.name) }
+        songs().forEach { add(it, "music/" + it.name) }
         z.finish()
     }
 
@@ -109,6 +116,7 @@ object Store {
         val tmp = tmpFile().apply { mkdirs() }
         try {
             val tm = File(tmp, "media").apply { mkdirs() }
+            val ts = File(tmp, "music").apply { mkdirs() }
             var cfg: JSONObject? = null
             var total = 0L
             fun copy(zin: InputStream, to: File) = to.outputStream().use { o ->
@@ -134,6 +142,7 @@ object Store {
                         }
                         e.name == "logo.png" -> copy(z, File(tmp, "logo.png"))
                         e.name.startsWith("media/") -> safeName(e.name)?.let { copy(z, File(tm, it)) }
+                        e.name.startsWith("music/") -> safeName(e.name, true)?.let { copy(z, File(ts, it)) }
                     }
                 }
             }
@@ -145,6 +154,10 @@ object Store {
             File(tmp, "logo.png").let { if (it.exists()) move(it, logo) }
             media.deleteRecursively()
             move(tm, media)
+            // hồ sơ không kèm nhạc (tDesKit bản cũ chưa biết nhạc): giữ nhạc đang có trên TV
+            if (ts.list().isNullOrEmpty()) { if (!c.has("music")) c.put("music", config.music).put("musicVol", config.musicVol) }
+            else { music.deleteRecursively(); move(ts, music) }
+            before.delete()
             own = null   // hồ sơ mới: bản tự chỉnh cũ không còn đúng
             save(Config.from(c))
         } finally {
@@ -156,6 +169,21 @@ object Store {
     var own: Preset?
         get() = runCatching { Preset.own(Config.from(JSONObject(File(logo.parentFile, "own.json").readText()))) }.getOrNull()
         set(v) { runCatching { File(logo.parentFile, "own.json").let { if (v == null) it.delete() else it.writeText(v.toJson().toString()) } } }
+
+    private val before get() = File(logo.parentFile, "before.json")
+
+    /** Dùng / bỏ ([id] rỗng) mẫu dịp lễ. Màn hình trước đó được nhớ, đổi qua lại giữa các mẫu vẫn nhớ đúng bản gốc. */
+    @Synchronized
+    fun occasion(id: String) {
+        val o = Occasion.ALL.find { it.id == id }
+        if (o != null) {
+            if (config.occasion.isEmpty()) before.writeText(Occasion.keep(config).toString())
+            save(o.apply(config))
+        } else if (config.occasion.isNotEmpty()) {
+            save(Occasion.off(config, runCatching { JSONObject(before.readText()) }.getOrNull()))
+            before.delete()
+        }
+    }
 
     const val MAX_PROFILE = 2_000_000_000L
     const val MIN_FREE = 200_000_000L

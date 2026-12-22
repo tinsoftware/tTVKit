@@ -155,7 +155,7 @@ object Widgets {
     }
 
     /** Bố cục này có chỗ cho widget không và đang bật widget nào không. */
-    fun active(c: Config) = c.layout == "board" || (c.layout != "float" && c.widgets.isNotEmpty())
+    fun active(c: Config) = c.layout == "board" || (c.layout != "float" && c.layout != "video" && c.widgets.isNotEmpty())
 
     fun build(c: Config, now: Now, wx: Wx): Result {
         val out = ArrayList<Op>()

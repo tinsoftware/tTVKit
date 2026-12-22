@@ -19,9 +19,9 @@ import java.io.File
 import java.util.concurrent.Executors
 import kotlin.math.max
 
-/** Nền chuyển màu hoặc trình chiếu ảnh / video (video luôn tắt tiếng). */
+/** Nền chuyển màu hoặc trình chiếu ảnh / video. [big] = bố cục video: không làm tối, có thể mở tiếng, video khác tỉ lệ thì giữ đủ khung. */
 @SuppressLint("ViewConstructor")
-class BackgroundView(ctx: Context, private val c: Config, files: List<File>) : FrameLayout(ctx) {
+class BackgroundView(ctx: Context, private val c: Config, files: List<File>, private val big: Boolean = false) : FrameLayout(ctx) {
     private val main = Handler(Looper.getMainLooper())
     private val pool = Executors.newSingleThreadExecutor()
     private val ui = Ui(ctx)
@@ -38,14 +38,14 @@ class BackgroundView(ctx: Context, private val c: Config, files: List<File>) : F
             GradientDrawable.Orientation.TL_BR,
             intArrayOf(Color.parseColor(c.color1), Color.parseColor(c.color2)),
         )
-        if (c.bgMode != "media") list = emptyList()
+        if (c.bgMode != "media" && !big) list = emptyList()
         if (list.isEmpty() && c.bgStyle != "plain") pattern()
         val dim = View(ctx)
         if (list.isNotEmpty()) {
             // lớp phủ tối để chữ luôn đọc được trên ảnh sáng: đều cả khung + đậm hơn ở mép trên / dưới
-            val a = c.dim * 255 / 100
+            val a = if (big) 0 else c.dim * 255 / 100
             val edge = (a + 90).coerceAtMost(225) shl 24
-            dim.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(edge, a shl 24, edge))
+            dim.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, if (big) intArrayOf(0, 0, 0, 0xCC000000.toInt()) else intArrayOf(edge, a shl 24, edge))
         }
         addView(dim, LayoutParams(-1, -1))
         if (list.isNotEmpty()) next()
@@ -120,7 +120,7 @@ class BackgroundView(ctx: Context, private val c: Config, files: List<File>) : F
                 try {
                     mp.setDataSource(f.path)
                     mp.setSurface(Surface(st))
-                    mp.setVolume(0f, 0f)
+                    (if (big && c.videoSound) 1f else 0f).let { v -> mp.setVolume(v, v) }
                     mp.isLooping = list.size == 1
                     mp.setOnVideoSizeChangedListener { _, vw, vh -> crop(tv, vw, vh) }
                     mp.setOnPreparedListener {
@@ -150,7 +150,9 @@ class BackgroundView(ctx: Context, private val c: Config, files: List<File>) : F
 
     private fun crop(v: TextureView, vw: Int, vh: Int) {
         if (vw <= 0 || vh <= 0 || v.width <= 0) return
-        val s = max(v.width / vw.toFloat(), v.height / vh.toFloat())
+        val r = vw / vh.toFloat() / (v.width / v.height.toFloat())
+        val full = big && (r < .8f || r > 1.25f)
+        val s = if (full) minOf(v.width / vw.toFloat(), v.height / vh.toFloat()) else max(v.width / vw.toFloat(), v.height / vh.toFloat())
         v.setTransform(Matrix().apply {
             setScale(vw * s / v.width, vh * s / v.height, v.width / 2f, v.height / 2f)
         })

@@ -228,6 +228,9 @@ object WebServer {
                 .put("fonts", JSONArray(Decor.FONTS)).put("clocks", JSONArray(Decor.CLOCKS)).put("backs", JSONArray(Decor.BACKS))
                 .put("themes", JSONArray(Decor.THEMES.map { JSONObject().put("vi", it.vi).put("en", it.en).put("set", JSONObject()
                     .put("accent", it.accent).put("color1", it.color1).put("color2", it.color2).put("textColor", it.text).put("clockColor", it.clock)) }))
+                .put("occasions", JSONArray(Occasion.ALL.map { JSONObject().put("id", it.id).put("vi", it.vi).put("en", it.en) }))
+                .put("effects", JSONArray(Occasion.EFFECTS))
+                .put("songs", JSONArray(Store.songs().map { JSONObject().put("name", it.name).put("size", it.length()) }))
                 .put("free", Store.usable())
                 .put("apps", JSONArray(Apps.list(ctx).map { JSONObject().put("pkg", it.pkg).put("label", it.label) })))
             "PUT /api/config" -> {
@@ -264,6 +267,21 @@ object WebServer {
                 val name = Store.safeName(r.query["name"] ?: "") ?: throw Http(404, "name")
                 val ext = name.substringAfterLast('.').lowercase()
                 file(out, File(Store.media, name), if (Store.kind(name) == "video") "video/mp4" else "image/" + ext.replace("jpg", "jpeg"))
+            }
+            "POST /api/occasion" -> {
+                Store.occasion(r.json().optString("id"))
+                send(out, 200, ok)
+            }
+            "PUT /api/music" -> {
+                val name = Store.safeName(r.query["name"] ?: "", true) ?: throw Http(415, "type")
+                if (r.len > 200_000_000) throw Http(413, "too large")
+                upload(r, File(Store.music, name)) {}
+                send(out, 200, ok)
+            }
+            "DELETE /api/music" -> {
+                File(Store.music, Store.safeName(r.query["name"] ?: "", true) ?: throw Http(404, "name")).delete()
+                Store.changed()
+                send(out, 200, ok)
             }
             "GET /api/profile" -> {
                 header(out, 200, "application/zip", -1, "Content-Disposition: attachment; filename=\"tTVKit-profile.zip\"\r\n")

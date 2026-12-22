@@ -278,8 +278,8 @@ class MainActivity : ServedActivity() {
         }
         val left = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val name = LinearLayout(this)
-        name.addView(ui.text(76, ui.head, 0xFFFDE047.toInt()).apply { text = "t" })
-        name.addView(ui.text(76, ui.head, 0xFF3D9BFF.toInt()).apply { text = "DesKit" })
+        name.addView(ui.text(60, ui.head, 0xFFFDE047.toInt()).apply { text = "t" })
+        name.addView(ui.text(60, ui.head, 0xFF3D9BFF.toInt()).apply { text = "DesKit" })
         left.addView(name)
         left.addView(ui.text(30, ui.body, 0xFFCBD5E1.toInt()).apply { setText(R.string.tagline) }, gap(10))
 
@@ -294,7 +294,7 @@ class MainActivity : ServedActivity() {
             val b = button(label) { focus = i; act() }
             b.setOnFocusChangeListener { _, f -> if (f) focus = i }
             buttons += b
-            left.addView(b, LinearLayout.LayoutParams(ui.px(700), ui.px(68)).apply { topMargin = ui.px(10) })
+            left.addView(b, LinearLayout.LayoutParams(ui.px(700), ui.px(56)).apply { topMargin = ui.px(8) })
         }
         fun add(label: Int, act: () -> Unit) = add(getString(label), act)
         add(R.string.preview) { startActivity(Intent(this, PreviewActivity::class.java)) }
@@ -303,12 +303,30 @@ class MainActivity : ServedActivity() {
             if (on) add(R.string.restore_dream) { attempt { DreamSetting.restore(this) } }
             else add(R.string.set_dream) { attempt { DreamSetting.set(this) } }
         }
-        add(if (AutoShow.on(this)) R.string.auto_on else R.string.auto_off) {
-            AutoShow.set(this, !AutoShow.on(this))
-            if (AutoShow.on(this) && !AutoShow.allowed(this)) {
-                Toast.makeText(this, R.string.auto_hint, Toast.LENGTH_LONG).show()
-                runCatching { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) }
+        val vi = java.util.Locale.getDefault().language == "vi"
+        val occ = Occasion.ALL.find { it.id == Store.config.occasion }
+        add(getString(R.string.occasion, occ?.let { if (vi) it.vi else it.en } ?: getString(R.string.occasion_none))) {
+            val names = listOf(getString(R.string.occasion_off)) + Occasion.ALL.map { if (vi) it.vi else it.en }
+            android.app.AlertDialog.Builder(this).setTitle(R.string.occasion_title).setItems(names.toTypedArray()) { _, i ->
+                Store.occasion(if (i == 0) "" else Occasion.ALL[i - 1].id)
+                startActivity(Intent(this, PreviewActivity::class.java))
+            }.show()
+        }
+        add(if (!AutoShow.on(this)) R.string.auto_off else if (AutoShow.allowed(this)) R.string.auto_on else R.string.auto_need) {
+            val on2 = AutoShow.on(this)
+            val b = android.app.AlertDialog.Builder(this).setTitle(R.string.auto_title).setMessage(AutoShow.status(this))
+            val turn = android.content.DialogInterface.OnClickListener { _, _ ->
+                AutoShow.set(this, !on2)
+                if (!on2 && !AutoShow.allowed(this)) askOverlay()
             }
+            if (on2) b.setNeutralButton(R.string.auto_turn_off, turn) else b.setPositiveButton(R.string.auto_turn_on, turn)
+            if (on2 && !AutoShow.allowed(this)) b.setPositiveButton(R.string.auto_grant) { _, _ -> askOverlay() }
+            else if (on2) b.setPositiveButton(R.string.auto_test) { _, _ ->
+                AutoShow.test(this)
+                Toast.makeText(this, R.string.auto_testing, Toast.LENGTH_LONG).show()
+                runCatching { startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            }
+            b.show()
         }
         add(R.string.open_home) { startActivity(Intent(this, HomeActivity::class.java)) }
         if (HomeSetting.enabled(this)) add(R.string.stop_home) { attempt { HomeSetting.set(this, false) } }
@@ -320,10 +338,10 @@ class MainActivity : ServedActivity() {
         add(getString(if (Updater.autoOn(this)) R.string.up_auto_on else R.string.up_auto_off)) { Updater.setAuto(this, !Updater.autoOn(this)) }
         if (WebServer.paired(this)) add(R.string.forget) { attempt { WebServer.forget(this) } }
         if (!on && !DreamSetting.allowed(this)) {
-            left.addView(ui.text(26, ui.body, 0xFFCBD5E1.toInt()).apply {
+            left.addView(ui.text(24, ui.body, 0xFFCBD5E1.toInt()).apply {
                 setText(R.string.need_adb); setLineSpacing(0f, 1.2f)
-            }, gap(30))
-            left.addView(ui.text(22, ui.bold, 0xFF93C5FD.toInt()).apply { text = DreamSetting.GRANT; setLineSpacing(0f, 1.2f) }, gap(8))
+            }, gap(18))
+            left.addView(ui.text(20, ui.bold, 0xFF93C5FD.toInt()).apply { text = DreamSetting.GRANT; setLineSpacing(0f, 1.2f) }, gap(8))
         }
         root.addView(ScrollView(this).apply { isVerticalScrollBarEnabled = false; isFocusable = false; addView(left) },
             LinearLayout.LayoutParams(0, -1, 1f))
@@ -362,6 +380,14 @@ class MainActivity : ServedActivity() {
     }
 
     private fun gap(v: Int) = LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.px(v) }
+
+    /** Nhiều TV bỏ trang cấp quyền này: báo rõ kèm lệnh ADB, không im lặng. */
+    private fun askOverlay() {
+        val ok = listOf(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")), Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
+            .any { runCatching { startActivity(it) }.isSuccess }
+        if (ok) Toast.makeText(this, R.string.auto_hint, Toast.LENGTH_LONG).show()
+        else android.app.AlertDialog.Builder(this).setTitle(R.string.auto_title).setMessage(getString(R.string.auto_no_page) + "\n\n" + AutoShow.status(this)).show()
+    }
 
     private fun attempt(f: () -> Unit) {
         val e = runCatching(f).exceptionOrNull()

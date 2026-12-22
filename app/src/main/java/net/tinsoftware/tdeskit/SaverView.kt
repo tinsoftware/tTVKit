@@ -31,12 +31,20 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
     private val soft = c.softColor()
     private val main = Handler(Looper.getMainLooper())
     private val accent = Color.parseColor(c.accent)
-    private val bg = BackgroundView(ctx, c, Store.mediaFiles())
+    private val video = c.layout == "video"
+    private val yt = c.youtubeId()?.let { YoutubeView(ctx, ui, it, c.videoSound, c.lang == "en") }
+    private val bg = BackgroundView(ctx, c, Store.mediaFiles().let { l -> if (yt != null) emptyList() else if (video) l.filter { Store.kind(it.name) == "video" }.ifEmpty { l } else l }, video)
+    private val effect = if (c.effect == "none") null else EffectView(ctx, c.effect)
+    private val greeting = ui.shadow(ui.text(170, ui.head, ink)).apply { breakStrategy = android.text.Layout.BREAK_STRATEGY_BALANCED; gravity = Gravity.CENTER; setPadding(ui.px(48), 0, ui.px(48), 0) }   // nét chữ viết tay vươn ra ngoài bề rộng của chữ
+    private val greetSub = ui.shadow(ui.text(52, ui.body, soft)).apply { gravity = Gravity.CENTER; maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
+    private val count = ui.shadow(ui.text(72, ui.head, accent)).apply { gravity = Gravity.CENTER; maxLines = 1; setPadding(ui.px(24), 0, ui.px(24), 0) }
+    /** Bố cục video: tên hiện khi không có thông báo. */
+    private var title: View? = null
     private val front = FrameLayout(ctx)
 
     private val digital = c.clockStyle == "digital"
     private val clock = ui.shadow(ui.text(digitalSize(c), ui.head, Color.parseColor(c.clockColor))).apply { maxLines = 1 }
-    private val drawn = if (digital) null else ClockView(ctx, ui, c, drawnSize(c), if (c.layout == "board") 620 else 1080)
+    private val drawn = if (digital) null else ClockView(ctx, ui, c, drawnSize(c), if (c.layout == "board" || small(c)) 620 else 1080)
     /** Chữ số rộng nhất – phải khai báo trước init vì tick() đầu tiên đã dùng. */
     private val wide by lazy { (0..9).maxByOrNull { clock.paint.measureText("$it") }.toString() }
     private val date = ui.shadow(ui.text(40, ui.bold, ink))
@@ -66,6 +74,8 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
     init {
         setBackgroundColor(Color.BLACK)
         addView(bg, LayoutParams(-1, -1))
+        effect?.let { addView(it, LayoutParams(-1, -1)) }
+        yt?.let { addView(it, LayoutParams(ui.px(YT_W), ui.px(YT_W * 9 / 16), Gravity.TOP or Gravity.CENTER_HORIZONTAL)) }
         // chừa mép 5% – nhiều TV cắt viền hình
         front.setPadding(ui.px(96), ui.px(64), ui.px(if (panel) 96 + Widgets.COL + 64 else 96), ui.px(60))
         front.clipToPadding = false
@@ -77,11 +87,14 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
             "center" -> center()
             "float" -> float()
             "board" -> board()
+            "greet" -> greet()
+            "video" -> video()
             else -> corner()
         }
         widgets?.let { addView(it, LayoutParams(-1, -1)) }
         if (panel) weather.visibility = View.GONE
         tick()
+        Music.play(ctx, if (c.music && !(video && c.videoSound)) Store.songs() else emptyList(), c.musicVol)
     }
 
     /** Cột luôn cao đúng bằng nội dung, kể cả khi cao hơn màn hình – [onLayout] sẽ co lại. */
@@ -94,7 +107,8 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
         super.onLayout(changed, l, t, r, b)
         val all = front.height - front.paddingTop - front.paddingBottom
         fitMid?.let { v ->
-            val bar = if (noticeBar.visibility == View.VISIBLE) noticeBar.height + ui.px(36) else 0
+            val bar = if (c.layout == "greet") foot?.height?.let { if (it > 0) it + ui.px(24) else 0 } ?: 0
+                else if (noticeBar.visibility == View.VISIBLE) noticeBar.height + ui.px(36) else 0
             if (v.height > 0) scaleTo(v, (all - bar) / v.height.toFloat())
             v.translationY = -bar / 2f
         }
@@ -195,6 +209,80 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
         bottom(LinearLayout(context))
     }
 
+    /** Lời chúc cỡ lớn ở giữa; giờ nhỏ ở góc dưới. */
+    private fun greet() {
+        sky.maxWidth = ui.px(370)
+        if (!panel) front.addView(weather, LayoutParams(-2, -2, Gravity.TOP or Gravity.END))
+        val w = if (panel) 1104 else 1640
+        greeting.maxWidth = ui.px(w)
+        greetSub.maxWidth = ui.px(w)
+        val mid = column(Gravity.CENTER_HORIZONTAL, true)
+        fitMid = mid
+        if (Store.logo.exists()) Ui.decode(Store.logo, ui.px(620), ui.px(170))?.let { b ->
+            val s = scale(b.width, b.height, 620, 170)
+            mid.addView(ImageView(context).apply { setImageBitmap(b) }, LinearLayout.LayoutParams(Math.round(b.width * s), Math.round(b.height * s)))
+        } else if (c.company.isNotEmpty()) mid.addView(ui.shadow(ui.text(44, ui.bold, soft)).apply { text = c.company; gravity = Gravity.CENTER; maxLines = 2 })
+        mid.addView(greeting, top(if (mid.childCount > 0) 36 else 0))
+        mid.addView(greetSub, top(26))
+        mid.addView(count, top(34))
+        front.addView(mid, LayoutParams(ui.px(w), -2, Gravity.CENTER))
+        val row = LinearLayout(context).apply { gravity = Gravity.BOTTOM; clipChildren = false }
+        row.addView(smallClock(Gravity.START), LinearLayout.LayoutParams(0, -2, 1f))
+        qrBlock()?.let { row.addView(it) }
+        bottom(row)
+    }
+
+    /** Video chiếm cả màn hình, một dải nhỏ ở đáy. YouTube thì dải này nằm ngoài khung phát. */
+    private fun video() {
+        val row = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL; clipChildren = false }
+        if (Store.logo.exists()) Ui.decode(Store.logo, ui.px(380), ui.px(92))?.let { b ->
+            val s = scale(b.width, b.height, 380, 92)
+            row.addView(ImageView(context).apply { setImageBitmap(b) }, LinearLayout.LayoutParams(Math.round(b.width * s), Math.round(b.height * s)).apply { marginEnd = ui.px(36) })
+        }
+        val mid = FrameLayout(context)
+        noticeBox()
+        mid.addView(noticeBar, LayoutParams(-1, -2, Gravity.CENTER_VERTICAL))
+        title = column(Gravity.START).apply {
+            if (c.company.isNotEmpty()) addView(ui.shadow(ui.text(44, ui.head, ink)).apply { text = c.company; maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
+            if (c.slogan.isNotEmpty()) addView(ui.shadow(ui.text(28, ui.body, soft)).apply { text = c.slogan; maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, top(4))
+        }.also { mid.addView(it, LayoutParams(-1, -2, Gravity.CENTER_VERTICAL)) }
+        row.addView(mid, LinearLayout.LayoutParams(0, -1, 1f))
+        row.addView(smallClock(Gravity.END), LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.px(36) })
+        front.addView(row, LayoutParams(-1, ui.px(116), Gravity.BOTTOM))
+    }
+
+    private fun smallClock(g: Int) = column(g).apply {
+        date.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, ui.px(28).toFloat())
+        lunar.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, ui.px(24).toFloat())
+        if (c.clock) addView(drawn ?: clock)
+        if (c.date) addView(date, top(4))
+        if (c.lunar && !video) addView(lunar, top(4))
+    }
+
+    /** Cỡ chữ lớn nhất mà lời chúc vẫn gọn trong hai dòng và không từ nào bị cắt giữa chừng. */
+    private fun setGreeting(t: String) {
+        if (greeting.text.toString() == t && t.isNotEmpty()) return
+        val w = greeting.maxWidth - greeting.paddingLeft - greeting.paddingRight
+        val paint = android.text.TextPaint(greeting.paint)
+        var size = 190
+        while (size > 60) {
+            paint.textSize = ui.px(size).toFloat()
+            @Suppress("DEPRECATION")
+            val lines = android.text.StaticLayout(t, paint, w, android.text.Layout.Alignment.ALIGN_CENTER, 1f, 0f, true).lineCount
+            // một dòng nếu chữ còn đủ lớn, để không rớt lẻ một từ xuống dòng hai
+            if (lines <= (if (size > 136) 1 else 2) && t.split(' ', '\n').all { paint.measureText(it) <= w }) break
+            size -= 6
+        }
+        greeting.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, ui.px(size).toFloat())
+        greeting.text = t
+        greeting.visibility = if (t.isEmpty()) View.GONE else View.VISIBLE
+    }
+
+    private fun setIf(v: android.widget.TextView, t: String) {
+        if (v.text.toString() != t) v.text = t
+        v.visibility = if (t.isEmpty()) View.GONE else View.VISIBLE
+    }
+
     /** Kiểu bảo vệ tấm nền OLED: một khối nhỏ, đổi chỗ liên tục. */
     private fun float() {
         val box = column(Gravity.CENTER_HORIZONTAL, true)
@@ -208,6 +296,12 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
         val col = column(Gravity.START, true).apply { clipChildren = false }
         foot = col
         col.addView(row, LinearLayout.LayoutParams(-1, -2))
+        noticeBox()
+        col.addView(noticeBar, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.px(40) })
+        front.addView(col, LayoutParams(-1, -2, Gravity.BOTTOM))
+    }
+
+    private fun noticeBox() {
         noticeBar.gravity = Gravity.CENTER_VERTICAL
         noticeBar.background = ui.box(0x8C0B1220.toInt(), 18)
         noticeBar.setPadding(ui.px(28), ui.px(22), ui.px(32), ui.px(22))
@@ -220,8 +314,6 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
             noticeBar.addView(FrameLayout(context).apply { addView(notice, LayoutParams(-2, -2, Gravity.CENTER_VERTICAL)) }, LinearLayout.LayoutParams(0, ui.px(48), 1f))
         } else noticeBar.addView(notice, LinearLayout.LayoutParams(0, -2, 1f))
         noticeBar.visibility = View.GONE
-        col.addView(noticeBar, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.px(40) })
-        front.addView(col, LayoutParams(-1, -2, Gravity.BOTTOM))
     }
 
     private fun qrBlock(): View? {
@@ -248,6 +340,11 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
         }
         date.text = Dates.date(t, c.lang)
         lunar.text = Dates.lunar(t, c.lang)
+        if (c.layout == "greet") {
+            setGreeting(Occasion.fill(c.greeting, t))
+            setIf(greetSub, Occasion.fill(c.greetSub, t))
+            setIf(count, if (c.greetCount) Occasion.countdown(c.occasion, t, c.lang == "en") else "")
+        }
 
         val w = if (c.weather) Net.weatherFor(c) else null
         widgets?.let { v ->
@@ -255,7 +352,7 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
             v.update(t, Widgets.Wx(w?.let { "${it.temp}°" } ?: "–°",
                 listOf(c.place, s?.second ?: "").filter { it.isNotEmpty() }.joinToString(" · "), ""), s?.first ?: R.drawable.ic_cloud)
         }
-        weather.visibility = if (w == null || widgets != null) View.GONE else View.VISIBLE
+        weather.visibility = if (w == null || widgets != null || video) View.GONE else View.VISIBLE
         if (w != null) {
             temp.text = "${w.temp}°"
             val s = Sky.of(w.symbol, c.lang)
@@ -268,6 +365,8 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
         val on = c.notices.filter { it.text.isNotEmpty() && it.activeAt(minute, weekday) }
         if (c.ticker) setTicker(on.joinToString("     •     ") { it.text.replace('\n', ' ') })
         else setNotice(if (on.isEmpty()) null else on[(ticks / c.noticeSec) % on.size].text)
+
+        title?.visibility = if (noticeBar.visibility == View.VISIBLE) View.GONE else View.VISIBLE
 
         if (ticks % 60 == 0) {
             Net.tick(context)
@@ -338,18 +437,27 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
         main.removeCallbacksAndMessages(null)
         run?.cancel()
         listOf(notice, front, floating, widgets).forEach { it?.animate()?.cancel() }
+        effect?.stop()
+        yt?.stop()
         bg.stop()
+        Music.release()
     }
 
-
     private companion object {
+        /** Khung YouTube 16:9; phần còn lại của màn hình (gần 200) cho dải chữ bên dưới. */
+        const val YT_W = 1568
+
+        fun small(c: Config) = c.layout == "greet" || c.layout == "video"
+
         fun digitalSize(c: Config): Int {
-            val n = when (c.layout) { "board" -> 96; "float" -> 150; else -> 170 }
+            val n = when (c.layout) { "board" -> 96; "greet" -> 76; "video" -> 56; "float" -> 150; else -> 170 }
             return if (!c.clockSec) n else if (c.clock24) n * 85 / 100 else n * 66 / 100
         }
 
         fun drawnSize(c: Config) = when (c.layout) {
             "board" -> if (c.clockStyle == "analog") 118 else 108
+            "greet" -> if (c.clockStyle == "analog") 150 else 100
+            "video" -> 74
             "float" -> if (c.clockStyle == "analog") 300 else 200
             else -> if (c.clockStyle == "analog") 330 else 220
         }
