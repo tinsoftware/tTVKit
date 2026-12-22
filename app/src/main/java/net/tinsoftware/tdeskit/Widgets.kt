@@ -10,7 +10,7 @@ import java.util.Locale
  * **đổi một bên thì đổi cả hai** rồi chép tệp mẫu sang `tests/` của tDesKit.
  */
 class Op(
-    /** r = ô bo góc, t = chữ, i = biểu tượng */
+    /** r = ô bo góc, t = chữ, i = biểu tượng, q = mã QR */
     val kind: Char, val x: Int, val y: Int, val w: Int, val h: Int,
     /** cỡ chữ, hoặc bán kính góc */
     val size: Int,
@@ -33,7 +33,7 @@ object Widgets {
     class Result(val ops: List<Op>, val dropped: List<String>)
     private class Special(val name: String, val off: Boolean)
 
-    val ALL = listOf("welcome", "month", "week", "almanac", "countdown", "upcoming", "quote", "world")
+    val ALL = listOf("welcome", "month", "week", "almanac", "countdown", "upcoming", "quote", "world", "wifi")
     const val COL = 560
     private const val GAP = 24
     private const val WHITE = 0xFFFFFFFF.toInt()
@@ -302,6 +302,16 @@ object Widgets {
                     }
                     h = 18 + l.size * 54 + 14
                 }
+                "wifi" -> {
+                    val code = c.wifiContent() ?: return false
+                    ops += Op('r', 28, 24, 162, 162, 14, 'r', 0, 0, WHITE, "")
+                    ops += Op('q', 40, 36, 138, 138, 0, 'r', 0, 0, 0xFF000000.toInt(), code)
+                    t(214, 24, 318, 34, 24, 'b', 0, acc, if (en) "GUEST WI-FI" else "WI-FI CHO KHÁCH")
+                    t(214, 60, 318, 50, 36, 'h', 0, WHITE, c.ssid)
+                    t(214, 112, 318, 36, 25, 'b', 0, WHITE, if (c.wifiPass.isEmpty()) (if (en) "No password" else "Không cần mật khẩu") else (if (en) "Password: " else "Mật khẩu: ") + c.wifiPass)
+                    t(214, 150, 318, 34, 22, 'r', 0, SOFT, if (en) "Scan the code to connect" else "Quét mã để kết nối")
+                    h = 210
+                }
                 else -> return false
             }
             return true
@@ -360,10 +370,10 @@ class Preset(
     companion object {
         val ALL = listOf(
             Preset("simple", "Tối giản", "Minimal", "corner", emptyList(), true, true, false, false),
-            Preset("reception", "Lễ tân", "Reception", "center", listOf("welcome", "week", "quote"), true, true, true, false),
-            Preset("meeting", "Phòng họp", "Meeting room", "corner", listOf("welcome", "week", "countdown", "world"), true, true, false, false),
+            Preset("reception", "Lễ tân", "Reception", "center", listOf("welcome", "week", "wifi"), true, true, true, false),
+            Preset("meeting", "Phòng họp", "Meeting room", "corner", listOf("welcome", "week", "countdown", "wifi"), true, true, false, false),
             Preset("office", "Văn phòng", "Office", "board", listOf("month", "almanac", "countdown", "upcoming", "welcome"), true, true, true, false),
-            Preset("shop", "Cửa hàng", "Shop", "center", listOf("welcome", "countdown", "quote"), true, true, false, true),
+            Preset("shop", "Cửa hàng", "Shop", "center", listOf("welcome", "countdown", "wifi"), true, true, false, true),
             Preset("family", "Gia đình", "Family", "corner", listOf("month", "upcoming", "quote"), true, true, true, false),
             Preset("almanac", "Lịch vạn niên", "Lunar almanac", "corner", listOf("almanac", "month"), true, true, true, false),
             Preset("oled", "Di chuyển (TV OLED)", "Moving (OLED TVs)", "float", emptyList(), true, true, true, false),

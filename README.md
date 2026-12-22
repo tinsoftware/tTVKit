@@ -11,7 +11,7 @@ Một APK, không cần tài khoản, không cần máy chủ, không quảng c�
 
 - **Màn hình chờ:** logo, tên, khẩu hiệu, màu; nền chuyển màu hoặc ảnh / video; đồng hồ, ngày dương – âm lịch, thời tiết;
   thông báo theo khung giờ và ngày; mã QR Wi-Fi khách hoặc liên kết; 4 bố cục (có bảng tin ba cột, và kiểu đổi chỗ liên tục cho TV OLED).
-- **Widget:** lời chào khách, lịch tháng, lịch tuần, lịch vạn niên, đếm ngược, ngày lễ và ngày riêng sắp tới, trích dẫn, giờ thế giới; thông báo dạng chữ chạy.
+- **Widget:** lời chào khách, lịch tháng, lịch tuần, lịch vạn niên, đếm ngược, ngày lễ và ngày riêng sắp tới, trích dẫn, giờ thế giới, QR kết nối Wi-Fi; thông báo dạng chữ chạy.
 - **Bố cục mẫu:** tối giản, lễ tân, phòng họp, văn phòng, cửa hàng, gia đình, lịch vạn niên, di chuyển. Đang xem màn hình thì bấm **trái / phải** trên remote để chuyển.
 - **Tùy chỉnh bằng điện thoại / máy tính:** mở tDesKit trên TV, quét mã QR. Đang xem thử thì sửa gì TV đổi theo ngay.
 - **Màn hình chính:** logo + lưới app chọn sẵn (thử nghiệm).
@@ -23,7 +23,7 @@ Một APK, không cần tài khoản, không cần máy chủ, không quảng c�
 
 ```bash
 adb connect <IP-TV>:5555
-adb install -r tDesKit-TV-0.3.0.apk
+adb install -r tDesKit-TV-0.4.0.apk
 adb shell pm grant net.tinsoftware.tdeskit android.permission.WRITE_SECURE_SETTINGS
 ```
 
@@ -53,10 +53,9 @@ cho chính app) và hiện trên app khác (Android đòi quyền này mới cho
 
 - Kotlin, View thường, không AndroidX; thư viện: ZXing core (Apache 2.0), BouncyCastle (MIT). Biểu tượng Lucide (ISC), phông Chakra Petch + Exo 2 (OFL).
 - `gradle :app:testDebugUnitTest :app:lintDebug :app:assembleRelease` (JDK 17+, Android SDK 35).
-- Ký bản chính thức: đặt `TTVKIT_KEYSTORE`, `TTVKIT_KEYSTORE_PASS`, `TTVKIT_KEY_ALIAS`, `TTVKIT_KEY_PASS`. Không đặt thì ký bằng khóa thử –
-  bản ký khác khóa không cài đè lên nhau được. Không commit khóa.
-- Phát hành: đẩy thẻ `v1.2.3` – `.github/workflows/build.yml` ký, tạo Release và `tDesKit-TV-update.json` (cần secret `TTVKIT_KEYSTORE_B64`,
-  `TTVKIT_KEYSTORE_PASS`, `TTVKIT_KEY_ALIAS`, `TTVKIT_KEY_PASS`). Mất khóa là không cập nhật được cho TV đã cài nữa.
+- Khóa ký chính thức: chạy `scripts/tao-khoa.bat` trên Windows (chỉ dùng công cụ có sẵn), giữ kỹ thư mục khóa, đưa 2 secret lên GitHub theo hướng dẫn trong đó.
+  Build tại chỗ thì đặt `TTVKIT_KEYSTORE`, `TTVKIT_KEYSTORE_PASS`, `TTVKIT_KEY_ALIAS`, `TTVKIT_KEY_PASS`; không đặt thì ký bằng khóa thử – bản ký khác khóa không cài đè lên nhau được. Không commit khóa.
+- Phát hành: đẩy thẻ `v1.2.3` – `.github/workflows/build.yml` ký, tạo Release và `tDesKit-TV-update.json` (cần secret `TTVKIT_KEYSTORE_B64`, `TTVKIT_KEYSTORE_PASS`). Mất khóa là không cập nhật được cho TV đã cài nữa.
 - Thử cập nhật: build với `TTVKIT_VERSION` và `TTVKIT_UPDATE_URL` (được phép là http) trỏ về máy chủ thử.
 - `Config.kt` cấu hình (mọi giá trị vào đều được chỉnh về hợp lệ) · `Store.kt` tệp + hồ sơ · `SaverView.kt`, `BackgroundView.kt` hình ảnh ·
   `Screens.kt` dịch vụ màn hình chờ, các màn hình · `WebServer.kt` + `assets/web.html` trang tùy chỉnh · `Net.kt` thời tiết, đồng bộ · `Lunar.kt` âm lịch · `Widgets.kt` widget + bố cục mẫu

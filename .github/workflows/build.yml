@@ -1,6 +1,6 @@
 # Mỗi lần đẩy mã: kiểm tra + build bản thử (ký khóa thử của máy build, không dùng để phát hành).
 # Đẩy thẻ v1.2.3: build ký khóa chính thức rồi tạo Release kèm tDesKit-TV-update.json – app trên TV và tDesKit trên PC
-# đọc tệp này để cập nhật. Cần các secret: TTVKIT_KEYSTORE_B64, TTVKIT_KEYSTORE_PASS, TTVKIT_KEY_ALIAS, TTVKIT_KEY_PASS.
+# đọc tệp này để cập nhật. Cần các secret: TTVKIT_KEYSTORE_B64, TTVKIT_KEYSTORE_PASS (tạo bằng scripts/tao-khoa.bat).
 name: build
 on:
   push:
@@ -17,20 +17,28 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.14.3' }
+      # Có khóa thì lần đẩy mã nào cũng ký thử bằng khóa đó: sai khóa / mật khẩu là biết ngay, không đợi tới lúc phát hành
       - name: Khóa ký chính thức
-        if: startsWith(github.ref, 'refs/tags/')
         env:
           KEY: ${{ secrets.TTVKIT_KEYSTORE_B64 }}
+          TTVKIT_KEYSTORE_PASS: ${{ secrets.TTVKIT_KEYSTORE_PASS }}
         run: |
-          [ -n "$KEY" ] || { echo '::error::Chưa có secret TTVKIT_KEYSTORE_B64 – không phát hành bản ký khóa thử'; exit 1; }
-          echo "$KEY" | base64 -d > "$RUNNER_TEMP/key.jks"
-          echo "TTVKIT_KEYSTORE=$RUNNER_TEMP/key.jks" >> "$GITHUB_ENV"
-          echo "TTVKIT_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          case "$GITHUB_REF" in refs/tags/*) echo "TTVKIT_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"; need=1;; *) need=0;; esac
+          if [ -z "$KEY" ]; then
+            [ $need = 0 ] || { echo '::error::Chưa có secret TTVKIT_KEYSTORE_B64 – không phát hành bản ký khóa thử'; exit 1; }
+            echo '::notice::Chưa có khóa chính thức – ký khóa thử của máy build'; exit 0
+          fi
+          echo "$KEY" | base64 -d > "$RUNNER_TEMP/key.p12"
+          list=$(keytool -list -v -keystore "$RUNNER_TEMP/key.p12" -storepass:env TTVKIT_KEYSTORE_PASS) || { echo '::error::Không mở được khóa – sai TTVKIT_KEYSTORE_PASS hoặc tệp khóa bị cắt'; exit 1; }
+          alias=$(echo "$list" | sed -n 's/^Alias name: //p' | head -1)
+          echo "::add-mask::$alias"
+          echo "::notice::Khóa chính thức $(echo "$list" | sed -n 's/^.*SHA256: //p' | head -1)"
+          echo "TTVKIT_KEYSTORE=$RUNNER_TEMP/key.p12" >> "$GITHUB_ENV"
+          echo "TTVKIT_KEY_ALIAS=$alias" >> "$GITHUB_ENV"
       - name: Kiểm tra và build
         env:
           TTVKIT_KEYSTORE_PASS: ${{ secrets.TTVKIT_KEYSTORE_PASS }}
-          TTVKIT_KEY_ALIAS: ${{ secrets.TTVKIT_KEY_ALIAS }}
-          TTVKIT_KEY_PASS: ${{ secrets.TTVKIT_KEY_PASS }}
+          TTVKIT_KEY_PASS: ${{ secrets.TTVKIT_KEYSTORE_PASS }}
         run: gradle -q lintDebug testDebugUnitTest assembleRelease
       - name: Release
         if: startsWith(github.ref, 'refs/tags/')
@@ -41,3 +49,40 @@ jobs:
           # bản nháp trước, đủ tệp rồi mới công bố – TV không gặp bản thiếu tệp
           gh release create "$GITHUB_REF_NAME" out/* --draft --generate-notes --title "tDesKit cho Android TV ${GITHUB_REF_NAME#v}"
           gh release edit "$GITHUB_REF_NAME" --draft=false --latest
+  # scripts/tao-khoa.bat chạy thật trên Windows: tạo khóa bỏ đi, ký APK bằng khóa đó, chạy lại không ghi đè
+  key-tool:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14.3' }
+      - shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP "khóa thử"
+          # như tệp trong gói gửi người dùng: xuống dòng CRLF
+          $bat = Join-Path $env:RUNNER_TEMP 'tao-khoa.bat'
+          $t = [IO.File]::ReadAllText("$pwd/scripts/tao-khoa.bat").Replace("`r`n", "`n").Replace("`n", "`r`n")
+          [IO.File]::WriteAllText($bat, $t, (New-Object Text.UTF8Encoding $false))
+          $env:TDK_KEY_TEST = $dir
+          cmd /c "`"$bat`""
+          if ($LASTEXITCODE) { exit 1 }
+          $h = (Get-FileHash "$dir/tdeskit-tv.p12").Hash
+          cmd /c "`"$bat`""
+          if ($LASTEXITCODE -or (Get-FileHash "$dir/tdeskit-tv.p12").Hash -ne $h) { Write-Output '::error::Chạy lại làm đổi khóa'; exit 1 }
+          $pass = ((Get-Content "$dir/MAT-KHAU-KHOA.txt" -Encoding utf8) | Where-Object { $_ -like 'Mật khẩu: *' }).Substring(10)
+          Copy-Item "$dir/tdeskit-tv.p12" "$env:RUNNER_TEMP/key.p12"
+          $list = keytool -list -v -keystore "$env:RUNNER_TEMP/key.p12" -storepass $pass
+          if ($LASTEXITCODE) { $list; exit 1 }
+          $list | Select-String 'Alias name|Entry type|SHA256:|Valid from'
+          $env:TTVKIT_KEYSTORE = "$env:RUNNER_TEMP/key.p12"
+          $env:TTVKIT_KEYSTORE_PASS = $pass
+          $env:TTVKIT_KEY_PASS = $pass
+          $env:TTVKIT_KEY_ALIAS = (($list | Select-String '^Alias name: ')[0].Line).Substring(12)
+          gradle -q assembleRelease
+          if ($LASTEXITCODE) { exit 1 }
+          $bt = (Get-ChildItem "$env:ANDROID_HOME/build-tools" | Sort-Object Name | Select-Object -Last 1).FullName
+          $v = & "$bt/apksigner.bat" verify --print-certs app/build/outputs/apk/release/app-release.apk
+          $v
+          if ("$v" -notmatch 'O=tinsoftware') { Write-Output '::error::APK không ký bằng khóa vừa tạo'; exit 1 }

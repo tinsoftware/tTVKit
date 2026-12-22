@@ -5,3 +5,6 @@ local.properties
 *.jks
 *.keystore
 .kotlin/
+*.p12
+*.pfx
+MAT-KHAU-KHOA.txt

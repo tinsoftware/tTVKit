@@ -308,6 +308,8 @@ class WidgetsView(ctx: Context, private val ui: Ui, private val c: Config) : Vie
     private var ops = emptyList<Op>()
     private var key = ""
     private var icon = 0
+    private var qrText = ""
+    private var qr: android.graphics.Bitmap? = null
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val tp = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
 
@@ -330,6 +332,10 @@ class WidgetsView(ctx: Context, private val ui: Ui, private val c: Config) : Vie
                 cv.drawRoundRect(ui.px(o.x).toFloat(), ui.px(o.y).toFloat(), ui.px(o.x + o.w).toFloat(), ui.px(o.y + o.h).toFloat(), r, r, fill)
             }
             'i' -> context.getDrawable(icon)?.apply { setBounds(ui.px(o.x), ui.px(o.y), ui.px(o.x + o.w), ui.px(o.y + o.h)); draw(cv) }
+            'q' -> {
+                if (o.text != qrText) { qrText = o.text; qr = runCatching { Ui.qrBitmap(o.text, ui.px(o.w)) }.getOrNull() }
+                qr?.let { cv.drawBitmap(it, null, android.graphics.Rect(ui.px(o.x), ui.px(o.y), ui.px(o.x + o.w), ui.px(o.y + o.h)), null) }
+            }
             else -> if (o.text.isNotEmpty()) {
                 tp.typeface = when (o.font) { 'h' -> ui.head; 'b' -> ui.bold; else -> ui.body }
                 tp.textSize = ui.px(o.size * 10) / 10f

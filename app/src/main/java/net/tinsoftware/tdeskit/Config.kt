@@ -44,11 +44,14 @@ data class Config(
     /** Nội dung mã QR trên màn hình chờ; null = không hiện. */
     fun qrContent(): String? = when (qr) {
         "link" -> qrLink.ifBlank { null }
-        "wifi" -> if (ssid.isBlank()) null
-        else if (wifiPass.isEmpty()) "WIFI:T:nopass;S:${esc(ssid)};;"
-        else "WIFI:T:WPA;S:${esc(ssid)};P:${esc(wifiPass)};;"
+        // đã có widget Wi-Fi thì không hiện trùng ở góc
+        "wifi" -> if (layout != "float" && "wifi" in widgets) null else wifiContent()
         else -> null
     }
+
+    fun wifiContent(): String? = if (ssid.isBlank()) null
+    else if (wifiPass.isEmpty()) "WIFI:T:nopass;S:${esc(ssid)};;"
+    else "WIFI:T:WPA;S:${esc(ssid)};P:${esc(wifiPass)};;"
 
     private fun esc(v: String) = v.replace(Regex("([\\\\;,:\"])"), "\\\\$1")
 
