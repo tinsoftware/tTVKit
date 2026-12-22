@@ -1,4 +1,4 @@
-package net.tinsoftware.ttvkit
+package net.tinsoftware.tdeskit
 
 import android.app.Activity
 import android.content.ComponentName
@@ -63,6 +63,11 @@ abstract class ServedActivity : Activity() {
         render()
     }
 
+    override fun onResume() {
+        super.onResume()
+        Updater.shown()
+    }
+
     override fun onStop() {
         Store.unlisten(reload)
         WebServer.release()
@@ -84,6 +89,12 @@ class PreviewActivity : ServedActivity() {
         view = SaverView(this, Store.config).also { setContentView(it) }
     }
 
+    override fun onKeyUp(k: Int, e: android.view.KeyEvent?): Boolean {
+        if (k == android.view.KeyEvent.KEYCODE_DPAD_CENTER || k == android.view.KeyEvent.KEYCODE_ENTER ||
+            k == android.view.KeyEvent.KEYCODE_MENU) { finish(); return true }
+        return super.onKeyUp(k, e)
+    }
+
     override fun onStop() {
         view?.stop()
         view = null
@@ -94,7 +105,7 @@ class PreviewActivity : ServedActivity() {
 /** Đặt / khôi phục màn hình chờ – cần quyền WRITE_SECURE_SETTINGS cấp một lần qua ADB. */
 object DreamSetting {
     private const val KEY = "screensaver_components"
-    const val GRANT = "adb shell pm grant net.tinsoftware.ttvkit android.permission.WRITE_SECURE_SETTINGS"
+    const val GRANT = "adb shell pm grant net.tinsoftware.tdeskit android.permission.WRITE_SECURE_SETTINGS"
 
     private fun mine(ctx: Context) = ComponentName(ctx, BrandDream::class.java)
 
@@ -110,7 +121,7 @@ object DreamSetting {
         val r = ctx.contentResolver
         val p = ctx.getSharedPreferences("dream", 0)
         if (!active(ctx)) {
-            p.edit().putString("old", Settings.Secure.getString(r, KEY))
+            p.edit().putString("old", Settings.Secure.getString(r, KEY)?.takeUnless { it.startsWith("net.tinsoftware.ttvkit/") })
                 .putString("oldOn", Settings.Secure.getString(r, "screensaver_enabled")).apply()
         }
         Settings.Secure.putString(r, KEY, mine(ctx).flattenToString())
@@ -126,7 +137,7 @@ object DreamSetting {
 }
 
 object HomeSetting {
-    private fun alias(ctx: Context) = ComponentName(ctx, "net.tinsoftware.ttvkit.HomeAlias")
+    private fun alias(ctx: Context) = ComponentName(ctx, "net.tinsoftware.tdeskit.HomeAlias")
     fun enabled(ctx: Context) =
         ctx.packageManager.getComponentEnabledSetting(alias(ctx)) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
 
@@ -143,6 +154,13 @@ class MainActivity : ServedActivity() {
     private val main = Handler(Looper.getMainLooper())
     private var shown: String? = null
 
+    override fun onCreate(b: Bundle?) {
+        super.onCreate(b)
+        // đã soạn tTVKit thì mở app từ màn hình chính TV là hiện luôn; bấm Back / OK để ra bảng chọn này
+        if (b == null && intent.action == Intent.ACTION_MAIN && Store.configured)
+            startActivity(Intent(this, PreviewActivity::class.java))
+    }
+
     override fun onStart() {
         super.onStart()
         watch()
@@ -156,6 +174,7 @@ class MainActivity : ServedActivity() {
     /** TV vừa bật thường nối mạng chậm vài giây: có địa chỉ mới thì vẽ lại mã QR. */
     private fun watch() {
         if (WebServer.url() != shown) render()
+        Updater.tick(this)
         main.postDelayed(::watch, 2000)
     }
 
@@ -167,25 +186,27 @@ class MainActivity : ServedActivity() {
         }
         val left = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val name = LinearLayout(this)
-        name.addView(ui.text(84, ui.head, 0xFFFDE047.toInt()).apply { text = "t" })
-        name.addView(ui.text(84, ui.head, 0xFF3D9BFF.toInt()).apply { text = "TVKit" })
+        name.addView(ui.text(76, ui.head, 0xFFFDE047.toInt()).apply { text = "t" })
+        name.addView(ui.text(76, ui.head, 0xFF3D9BFF.toInt()).apply { text = "DesKit" })
         left.addView(name)
-        left.addView(ui.text(32, ui.body, 0xFFCBD5E1.toInt()).apply { setText(R.string.tagline) }, gap(12))
+        left.addView(ui.text(30, ui.body, 0xFFCBD5E1.toInt()).apply { setText(R.string.tagline) }, gap(10))
 
         val on = DreamSetting.active(this)
         left.addView(ui.text(32, ui.bold, if (on) 0xFF4ADE80.toInt() else 0xFFFBBF24.toInt()).apply {
             setText(if (on) R.string.dream_on else R.string.dream_off)
-        }, gap(34))
+        }, gap(26))
 
         val buttons = ArrayList<View>()
-        fun add(label: Int, act: () -> Unit) {
+        fun add(label: String, act: () -> Unit) {
             val i = buttons.size
-            val b = button(getString(label)) { focus = i; act() }
+            val b = button(label) { focus = i; act() }
             b.setOnFocusChangeListener { _, f -> if (f) focus = i }
             buttons += b
-            left.addView(b, LinearLayout.LayoutParams(ui.px(700), ui.px(84)).apply { topMargin = ui.px(18) })
+            left.addView(b, LinearLayout.LayoutParams(ui.px(700), ui.px(68)).apply { topMargin = ui.px(10) })
         }
+        fun add(label: Int, act: () -> Unit) = add(getString(label), act)
         add(R.string.preview) { startActivity(Intent(this, PreviewActivity::class.java)) }
+        add(R.string.join) { startActivity(Intent(this, JoinActivity::class.java)) }
         if (DreamSetting.allowed(this)) {
             if (on) add(R.string.restore_dream) { attempt { DreamSetting.restore(this) } }
             else add(R.string.set_dream) { attempt { DreamSetting.set(this) } }
@@ -196,13 +217,17 @@ class MainActivity : ServedActivity() {
             attempt { HomeSetting.set(this, true) }
             Toast.makeText(this, R.string.home_hint, Toast.LENGTH_LONG).show()
         }
+        add(updateLabel()) { if (!Updater.busy) Updater.now(this) }
+        add(getString(if (Updater.autoOn(this)) R.string.up_auto_on else R.string.up_auto_off)) { Updater.setAuto(this, !Updater.autoOn(this)) }
+        if (WebServer.paired(this)) add(R.string.forget) { attempt { WebServer.forget(this) } }
         if (!on && !DreamSetting.allowed(this)) {
             left.addView(ui.text(26, ui.body, 0xFFCBD5E1.toInt()).apply {
                 setText(R.string.need_adb); setLineSpacing(0f, 1.2f)
             }, gap(30))
             left.addView(ui.text(22, ui.bold, 0xFF93C5FD.toInt()).apply { text = DreamSetting.GRANT; setLineSpacing(0f, 1.2f) }, gap(8))
         }
-        root.addView(left, LinearLayout.LayoutParams(0, -1, 1f))
+        root.addView(ScrollView(this).apply { isVerticalScrollBarEnabled = false; isFocusable = false; addView(left) },
+            LinearLayout.LayoutParams(0, -1, 1f))
 
         val right = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -229,6 +254,14 @@ class MainActivity : ServedActivity() {
         buttons[focus.coerceAtMost(buttons.size - 1)].requestFocus()
     }
 
+    private fun updateLabel(): String = when (Updater.state) {
+        "checking" -> getString(R.string.up_checking)
+        "downloading" -> getString(R.string.up_downloading, Updater.percent)
+        "installing", "confirm" -> getString(R.string.up_installing)
+        "error" -> getString(R.string.up_title, BuildConfig.VERSION_NAME) + " · " + getString(Updater.message(Updater.error))
+        else -> Updater.latest?.let { getString(R.string.up_new, it.version) } ?: getString(R.string.up_check, BuildConfig.VERSION_NAME)
+    }
+
     private fun gap(v: Int) = LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.px(v) }
 
     private fun attempt(f: () -> Unit) {
@@ -237,7 +270,7 @@ class MainActivity : ServedActivity() {
         render()
     }
 
-    private fun button(label: String, act: () -> Unit) = ui.text(32, ui.bold).apply {
+    private fun button(label: String, act: () -> Unit) = ui.text(30, ui.bold).apply {
         text = label
         gravity = Gravity.CENTER_VERTICAL
         setPadding(ui.px(34), 0, ui.px(34), 0)

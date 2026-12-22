@@ -1,4 +1,4 @@
-package net.tinsoftware.ttvkit
+package net.tinsoftware.tdeskit
 
 import android.app.Application
 import android.content.Context
@@ -18,6 +18,7 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         Store.init(this)
+        Updater.clean(this)
     }
 }
 
@@ -33,6 +34,9 @@ object Store {
 
     val media get() = File(dir, "media")
     val logo get() = File(dir, "logo.png")
+
+    /** Đã soạn hoặc nhận màn hình tTVKit ít nhất một lần. */
+    val configured get() = File(dir, "config.json").exists()
 
     fun init(ctx: Context) {
         dir = File(ctx.filesDir, "brand").apply { mkdirs() }

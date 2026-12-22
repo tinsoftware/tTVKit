@@ -1,4 +1,4 @@
-package net.tinsoftware.ttvkit
+package net.tinsoftware.tdeskit
 
 import android.content.Context
 import android.content.Intent
@@ -38,7 +38,20 @@ object WebServer {
     var pin = newPin()
         private set
 
-    private val token = newToken()
+    /** Khóa ghép: cấp cho máy đã nhập đúng PIN, giữ qua các lần mở app để PC điều khiển được khi TV đang chiếu tTVKit (không hiện PIN). */
+    @Volatile
+    private var token = ""
+
+    fun paired(ctx: Context) = ShareActivity.prefs(ctx).getBoolean("paired", false)
+
+    /** Quên mọi điện thoại, máy tính đã ghép: đổi khóa và PIN. */
+    @Synchronized
+    fun forget(ctx: Context) {
+        token = newToken()
+        pin = newPin()
+        ShareActivity.prefs(ctx).edit().putString("token", token).putBoolean("paired", false).apply()
+        Store.changed()
+    }
 
     private fun newPin() = String.format(java.util.Locale.US, "%06d", rnd.nextInt(1_000_000))
     private fun newToken() = ByteArray(24).also(rnd::nextBytes).joinToString("") { "%02x".format(it) }
@@ -46,6 +59,10 @@ object WebServer {
     @Synchronized
     fun acquire(ctx: Context) {
         app = ctx
+        if (token.isEmpty()) {
+            val p = ShareActivity.prefs(ctx)
+            token = p.getString("token", null) ?: newToken().also { p.edit().putString("token", it).apply() }
+        }
         if (users++ > 0) return
         val s = runCatching { ServerSocket(PORT) }.getOrElse { runCatching { ServerSocket(0) }.getOrNull() } ?: return
         socket = s
@@ -56,7 +73,7 @@ object WebServer {
                 runCatching { pool.execute { c.use(::serve) } }.onFailure { runCatching { c.close() } }
             }
             pool.shutdown()
-        }, "tTVKit-web").apply { isDaemon = true }.start()
+        }, "tdk-web").apply { isDaemon = true }.start()
     }
 
     @Synchronized
@@ -66,6 +83,9 @@ object WebServer {
         runCatching { socket?.close() }
         socket = null
     }
+
+    /** App đang mở trên màn hình. */
+    val active @Synchronized get() = users > 0
 
     fun url(): String? {
         val port = socket?.localPort ?: return null
@@ -115,7 +135,7 @@ object WebServer {
         try {
             if (!local(s.inetAddress)) return
             req = parse(BufferedInputStream(s.getInputStream(), 65536)) ?: return
-            route(req, out)
+            route(req, s.inetAddress, out)
         } catch (e: Http) {
             // đọc hết phần đang gửi rồi mới trả lời, nếu không trình duyệt chỉ thấy "mất kết nối"
             runCatching { req?.drain() }
@@ -171,6 +191,7 @@ object WebServer {
     private fun login(p: String): String {
         if (p == pin) {
             wrong = 0
+            app?.let { ShareActivity.prefs(it).edit().putBoolean("paired", true).apply() }
             return token
         }
         if (++wrong >= 5) {
@@ -181,7 +202,7 @@ object WebServer {
         throw Http(403, "pin")
     }
 
-    private fun route(r: Req, out: OutputStream) {
+    private fun route(r: Req, from: InetAddress, out: OutputStream) {
         val ctx = app ?: return
         val ok = JSONObject().put("ok", true)
         when (r.path) {
@@ -260,6 +281,45 @@ object WebServer {
             "POST /api/preview" -> {
                 ctx.startActivity(Intent(ctx, PreviewActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                send(out, 200, ok)
+            }
+            // cập nhật app
+            "GET /api/app" -> send(out, 200, JSONObject()
+                .put("version", BuildConfig.VERSION_NAME).put("code", BuildConfig.VERSION_CODE)
+                .put("state", Updater.state).put("error", Updater.error).put("percent", Updater.percent))
+            "POST /api/update" -> {
+                Updater.now(ctx)
+                send(out, 200, ok)
+            }
+            "PUT /api/update" -> {
+                if (r.len <= 0 || r.len > Updater.MAX_APK) throw Http(413, "too large")
+                if (ctx.cacheDir.usableSpace < r.len * 3) throw Http(507, "disk")
+                val tmp = File(ctx.cacheDir, "update-pc.tmp")
+                try {
+                    tmp.outputStream().use { r.body.copyTo(it, 65536) }
+                    Updater.fromPc(ctx, tmp)
+                } catch (e: Updater.Fail) {
+                    throw Http(422, e.code)
+                } finally {
+                    tmp.delete()
+                }
+                send(out, 200, ok)
+            }
+            // trình chiếu từ PC (tShare)
+            "GET /api/share" -> send(out, 200, JSONObject()
+                .put("key", Crypt.hex(ShareState.publicKey))
+                .put("state", ShareState.state).put("error", ShareState.error))
+            "POST /api/share" -> {
+                val j = r.json()
+                val t = try {
+                    ShareState.unseal(Crypt.unhex(j.getString("k")), Crypt.unhex(j.getString("d")))
+                } catch (e: Exception) {
+                    throw Http(409, "key")   // app TV vừa mở lại nên khóa đã đổi – PC lấy khóa mới rồi gửi lại
+                }
+                val port = t.optInt("port")
+                if (port !in 1..65535 || t.optString("code").length !in 4..64) throw Http(400, "share")
+                ShareActivity.open(ctx, ShareTarget(
+                    t.optString("host").ifEmpty { from.hostAddress ?: throw Http(400, "host") }, port, t.getString("code"), t.optString("fp")))
                 send(out, 200, ok)
             }
             else -> throw Http(404, "not found")

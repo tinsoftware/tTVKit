@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">tTVKit</string>
+    <string name="app_name" translatable="false">tDesKit</string>
     <string name="dream_name">tTVKit – Màn hình chờ thương hiệu</string>
-    <string name="tagline">Màn hình chờ và màn hình chính mang thương hiệu của bạn</string>
+    <string name="tagline">Màn hình thương hiệu (tTVKit) và xem trình chiếu từ máy tính (tShare)</string>
     <string name="scan">Quét mã bằng điện thoại để tùy chỉnh</string>
-    <string name="scan_or">hoặc mở trên máy tính cùng mạng:</string>
+    <string name="scan_or">hoặc nhập vào tDesKit trên máy tính cùng mạng:</string>
     <string name="pin">Mã PIN</string>
     <string name="no_net">TV chưa nối mạng. Nối Wi-Fi hoặc dây mạng rồi mở lại.</string>
-    <string name="preview">Xem thử màn hình chờ</string>
+    <string name="preview">Hiện màn hình tTVKit</string>
     <string name="set_dream">Đặt làm màn hình chờ</string>
     <string name="restore_dream">Khôi phục màn hình chờ cũ</string>
     <string name="open_home">Mở màn hình chính tTVKit</string>
@@ -18,7 +18,42 @@
     <string name="need_adb">TV này chưa cho app đặt màn hình chờ. Trên máy tính, chạy tệp cai-dat.bat, hoặc chạy lệnh:</string>
     <string name="done">Đã xong</string>
     <string name="failed">Không thực hiện được: %1$s</string>
-    <string name="home_hint">Bấm nút Home trên remote rồi chọn tTVKit. Nếu TV không hỏi, hãng đã chặn đổi màn hình chính.</string>
+    <string name="home_hint">Bấm nút Home trên remote rồi chọn tDesKit. Nếu TV không hỏi, hãng đã chặn đổi màn hình chính.</string>
     <string name="tv_settings">Cài đặt TV</string>
     <string name="customize">Tùy chỉnh</string>
+    <string name="join">Xem trình chiếu (tShare)</string>
+    <string name="join_hint">Trên máy tính: mở tDesKit › tShare › Bắt đầu trình chiếu. Máy tính và TV cần cùng mạng.</string>
+    <string name="join_finding">Đang tìm máy tính đang trình chiếu…</string>
+    <string name="join_none">Chưa thấy máy nào đang trình chiếu. TV vẫn đang tìm…</string>
+    <string name="join_code">Nhập mã tham gia đang hiện trên máy %1$s</string>
+    <string name="del">Xóa</string>
+    <string name="forget">Quên máy tính, điện thoại đã ghép</string>
+    <string name="share_connecting">Đang kết nối tới máy tính…</string>
+    <string name="share_from">Đang xem trình chiếu từ %1$s · bấm Back để thôi xem</string>
+    <string name="share_retry">Mất kết nối – đang nối lại…</string>
+    <string name="share_back">Bấm Back để quay lại.</string>
+    <string name="share_e_code">Mã tham gia không đúng, hoặc máy tính đã dừng trình chiếu.</string>
+    <string name="share_e_blocked">Máy tính tạm khóa vì nhập sai nhiều lần. Chờ ít phút rồi thử lại.</string>
+    <string name="share_e_identity">Máy tính trả lời không đúng mã xác minh – đã ngắt để an toàn.</string>
+    <string name="share_e_decoder">TV này không giải mã được cỡ hình máy tính gửi sang.</string>
+    <string name="share_e_lost">Mất kết nối với máy tính.</string>
+    <string name="share_e_connect">Không kết nối được máy tính. Kiểm tra máy tính và TV cùng mạng, tường lửa cho phép tDesKit.</string>
+    <string name="up_check">Kiểm tra cập nhật · đang dùng %1$s</string>
+    <string name="up_new">Cập nhật lên bản %1$s</string>
+    <string name="up_title">Bản %1$s</string>
+    <string name="up_checking">Đang kiểm tra bản mới…</string>
+    <string name="up_downloading">Đang tải bản mới… %1$d%%</string>
+    <string name="up_installing">Đang cài bản mới…</string>
+    <string name="up_auto_on">Tự động cập nhật: đang bật</string>
+    <string name="up_auto_off">Tự động cập nhật: đang tắt</string>
+    <string name="up_latest">đã là bản mới nhất</string>
+    <string name="up_none">chưa có bản phát hành</string>
+    <string name="up_net">không tải được, kiểm tra mạng</string>
+    <string name="up_disk">TV hết chỗ trống</string>
+    <string name="up_file">tệp cập nhật bị hỏng</string>
+    <string name="up_key">tệp không phải bản chính thức của app này</string>
+    <string name="up_old">tệp không mới hơn bản đang dùng</string>
+    <string name="up_cancelled">đã hủy cài</string>
+    <string name="up_blocked">TV chặn cài đặt</string>
+    <string name="up_install">không cài được</string>
 </resources>

@@ -1,4 +1,4 @@
-package net.tinsoftware.ttvkit
+package net.tinsoftware.tdeskit
 
 import kotlin.math.PI
 import kotlin.math.floor

@@ -1,0 +1,43 @@
+# Mỗi lần đẩy mã: kiểm tra + build bản thử (ký khóa thử của máy build, không dùng để phát hành).
+# Đẩy thẻ v1.2.3: build ký khóa chính thức rồi tạo Release kèm tDesKit-TV-update.json – app trên TV và tDesKit trên PC
+# đọc tệp này để cập nhật. Cần các secret: TTVKIT_KEYSTORE_B64, TTVKIT_KEYSTORE_PASS, TTVKIT_KEY_ALIAS, TTVKIT_KEY_PASS.
+name: build
+on:
+  push:
+    branches: ['**']
+    tags: ['v*.*.*']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14.3' }
+      - name: Khóa ký chính thức
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          KEY: ${{ secrets.TTVKIT_KEYSTORE_B64 }}
+        run: |
+          [ -n "$KEY" ] || { echo '::error::Chưa có secret TTVKIT_KEYSTORE_B64 – không phát hành bản ký khóa thử'; exit 1; }
+          echo "$KEY" | base64 -d > "$RUNNER_TEMP/key.jks"
+          echo "TTVKIT_KEYSTORE=$RUNNER_TEMP/key.jks" >> "$GITHUB_ENV"
+          echo "TTVKIT_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+      - name: Kiểm tra và build
+        env:
+          TTVKIT_KEYSTORE_PASS: ${{ secrets.TTVKIT_KEYSTORE_PASS }}
+          TTVKIT_KEY_ALIAS: ${{ secrets.TTVKIT_KEY_ALIAS }}
+          TTVKIT_KEY_PASS: ${{ secrets.TTVKIT_KEY_PASS }}
+        run: gradle -q lintDebug testDebugUnitTest assembleRelease
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/release.py "${GITHUB_REF_NAME#v}" app/build/outputs/apk/release/app-release.apk out
+          # bản nháp trước, đủ tệp rồi mới công bố – TV không gặp bản thiếu tệp
+          gh release create "$GITHUB_REF_NAME" out/* --draft --generate-notes --title "tDesKit cho Android TV ${GITHUB_REF_NAME#v}"
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest

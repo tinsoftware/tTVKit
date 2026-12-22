@@ -1,4 +1,4 @@
-package net.tinsoftware.ttvkit
+package net.tinsoftware.tdeskit
 
 import android.content.Context
 import android.graphics.Bitmap

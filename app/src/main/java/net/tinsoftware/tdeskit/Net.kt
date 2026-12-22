@@ -1,4 +1,4 @@
-package net.tinsoftware.ttvkit
+package net.tinsoftware.tdeskit
 
 import android.content.Context
 import android.util.Log
@@ -22,6 +22,7 @@ object Net {
 
     fun tick(ctx: Context) {
         val app = ctx.applicationContext
+        Updater.tick(app)
         val c = Store.config
         if (c.weather) pool.execute { runCatching { loadWeather(c) }.onFailure { Log.w("tTVKit", "weather: $it") } }
         if (c.syncUrl.isNotEmpty()) pool.execute { runCatching { sync(app, false) }.onFailure { Log.w("tTVKit", "sync: $it") } }
@@ -41,7 +42,7 @@ object Net {
         val con = URL("https://api.met.no/weatherapi/locationforecast/2.0/compact?$k").openConnection() as HttpURLConnection
         con.connectTimeout = 15_000
         con.readTimeout = 15_000
-        con.setRequestProperty("User-Agent", "tTVKit/0.1 https://tinsoftware.net")
+        con.setRequestProperty("User-Agent", "tDesKit-TV/${BuildConfig.VERSION_NAME} https://tinsoftware.net")
         try {
             val body = con.inputStream.bufferedReader().use { it.readText() }
             weather = parseWeather(body, k, now)

@@ -2,17 +2,17 @@
 chcp 65001 >nul
 setlocal
 cd /d "%~dp0"
-title tTVKit - Cài lên TV
+title tDesKit - Cài lên TV
 echo.
-echo  tTVKit - Cài lên Android TV / Google TV
+echo  tDesKit - Cài lên Android TV / Google TV
 echo  ---------------------------------------
 echo  Trên TV: Cài đặt - Hệ thống - Giới thiệu - bấm OK 7 lần vào "Phiên bản hệ điều hành",
 echo  rồi vào Tùy chọn nhà phát triển, bật "Gỡ lỗi USB" / "Gỡ lỗi qua mạng không dây".
 echo.
 
 set "APK="
-for %%f in (tTVKit*.apk) do set "APK=%%f"
-if not defined APK (echo  Không thấy tệp tTVKit*.apk cạnh tệp này.& goto :end)
+for %%f in (tDesKit-TV*.apk) do set "APK=%%f"
+if not defined APK (echo  Không thấy tệp tDesKit-TV*.apk cạnh tệp này.& goto :end)
 
 set "ADB=adb"
 where adb >nul 2>nul
@@ -37,11 +37,15 @@ if defined PAIR ("%ADB%" pair %PAIR% || goto :fail)
 "%ADB%" connect %TV%
 echo  Nếu TV hỏi, chọn "Luôn cho phép" rồi bấm phím bất kỳ ở đây.
 pause >nul
+"%ADB%" -s %TV% shell pm list packages net.tinsoftware.ttvkit | find "ttvkit" >nul && echo  Lưu ý: TV còn bản thử cũ tên tTVKit. Bản mới thay cho bản đó - gửi lại màn hình từ PC rồi gỡ bản cũ trên TV.
 "%ADB%" -s %TV% install -r "%APK%" || goto :fail
-"%ADB%" -s %TV% shell pm grant net.tinsoftware.ttvkit android.permission.WRITE_SECURE_SETTINGS || goto :fail
-"%ADB%" -s %TV% shell am start -n net.tinsoftware.ttvkit/.MainActivity || goto :fail
+"%ADB%" -s %TV% shell pm grant net.tinsoftware.tdeskit android.permission.WRITE_SECURE_SETTINGS || goto :fail
+rem Cho app tự cập nhật không phải hỏi, và tự mở lại sau khi cập nhật (TV đời cũ có thể không có quyền này - bỏ qua)
+"%ADB%" -s %TV% shell appops set net.tinsoftware.tdeskit REQUEST_INSTALL_PACKAGES allow
+"%ADB%" -s %TV% shell appops set net.tinsoftware.tdeskit SYSTEM_ALERT_WINDOW allow
+"%ADB%" -s %TV% shell am start -n net.tinsoftware.tdeskit/.MainActivity || goto :fail
 echo.
-echo  Xong. Trên TV, chọn "Đặt làm màn hình chờ", rồi quét mã QR để tùy chỉnh.
+echo  Xong. Trên TV, chọn "Đặt làm màn hình chờ", rồi mở tDesKit trên máy tính hoặc quét mã QR để tùy chỉnh.
 echo  Nên tắt lại Gỡ lỗi trên TV khi đã cài xong.
 goto :end
 
