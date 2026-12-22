@@ -94,20 +94,21 @@ object Store {
 
     /** Hồ sơ .zip: config.json + logo.png + media/. Không kèm địa chỉ đồng bộ của riêng TV này. */
     fun export(out: OutputStream) {
-        val z = ZipOutputStream(out)
-        z.setLevel(1)
+        val z = ZipOutputStream(out.buffered(65536))
+        z.setLevel(0)   // ảnh, video, nhạc đã nén sẵn. Không đổi mức giữa chừng: zlib của Android ghi ra tệp hỏng
         z.putNextEntry(ZipEntry("config.json"))
         z.write(config.toJson().apply { remove("syncUrl") }.toString(1).toByteArray())
         z.closeEntry()
         fun add(f: File, name: String) {
             z.putNextEntry(ZipEntry(name))
-            f.inputStream().use { it.copyTo(z) }
+            f.inputStream().use { it.copyTo(z, 65536) }
             z.closeEntry()
         }
         if (logo.exists()) add(logo, "logo.png")
         mediaFiles().forEach { add(it, "media/" + it.name) }
         songs().forEach { add(it, "music/" + it.name) }
         z.finish()
+        z.flush()
     }
 
     /** Nhập hồ sơ: giải nén đủ vào thư mục tạm rồi mới thay – hồ sơ hỏng thì giữ nguyên bản đang dùng. */

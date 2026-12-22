@@ -35,6 +35,7 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
     private val yt = c.youtubeId()?.let { YoutubeView(ctx, ui, it, c.videoSound, c.lang == "en") }
     private val bg = BackgroundView(ctx, c, Store.mediaFiles().let { l -> if (yt != null) emptyList() else if (video) l.filter { Store.kind(it.name) == "video" }.ifEmpty { l } else l }, video)
     private val effect = if (c.effect == "none") null else EffectView(ctx, c.effect)
+    @SuppressLint("WrongConstant")   // hằng của Layout và LineBreaker (Android 10+) cùng giá trị
     private val greeting = ui.shadow(ui.text(170, ui.head, ink)).apply { breakStrategy = android.text.Layout.BREAK_STRATEGY_BALANCED; gravity = Gravity.CENTER; setPadding(ui.px(48), 0, ui.px(48), 0) }   // nét chữ viết tay vươn ra ngoài bề rộng của chữ
     private val greetSub = ui.shadow(ui.text(52, ui.body, soft)).apply { gravity = Gravity.CENTER; maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
     private val count = ui.shadow(ui.text(72, ui.head, accent)).apply { gravity = Gravity.CENTER; maxLines = 1; setPadding(ui.px(24), 0, ui.px(24), 0) }
