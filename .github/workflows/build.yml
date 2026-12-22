@@ -24,9 +24,12 @@ jobs:
           TTVKIT_KEYSTORE_PASS: ${{ secrets.TTVKIT_KEYSTORE_PASS }}
         run: |
           case "$GITHUB_REF" in refs/tags/*) echo "TTVKIT_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"; need=1;; *) need=0;; esac
-          if [ -z "$KEY" ]; then
-            [ $need = 0 ] || { echo '::error::Chưa có secret TTVKIT_KEYSTORE_B64 – không phát hành bản ký khóa thử'; exit 1; }
-            echo '::notice::Chưa có khóa chính thức – ký khóa thử của máy build'; exit 0
+          miss=""
+          [ -n "$KEY" ] || miss="$miss TTVKIT_KEYSTORE_B64"
+          [ -n "$TTVKIT_KEYSTORE_PASS" ] || miss="$miss TTVKIT_KEYSTORE_PASS"
+          if [ -n "$miss" ]; then
+            [ $need = 0 ] || { echo "::error::Kho này chưa có secret:$miss – không phát hành bản ký khóa thử"; exit 1; }
+            echo "::notice::Chưa có khóa chính thức (thiếu secret:$miss) – ký khóa thử của máy build"; exit 0
           fi
           echo "$KEY" | base64 -d > "$RUNNER_TEMP/key.p12"
           list=$(keytool -list -v -keystore "$RUNNER_TEMP/key.p12" -storepass:env TTVKIT_KEYSTORE_PASS) || { echo '::error::Không mở được khóa – sai TTVKIT_KEYSTORE_PASS hoặc tệp khóa bị cắt'; exit 1; }
