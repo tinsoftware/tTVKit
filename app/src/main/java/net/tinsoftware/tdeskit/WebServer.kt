@@ -225,6 +225,9 @@ object WebServer {
                 .put("widgets", JSONArray(Widgets.ALL))
                 .put("cities", JSONArray(Widgets.CITIES.map { JSONObject().put("id", it.id).put("vi", it.vi).put("en", it.en) }))
                 .put("presets", JSONArray(Preset.ALL.map { JSONObject().put("vi", it.vi).put("en", it.en).put("set", it.toJson()) }))
+                .put("fonts", JSONArray(Decor.FONTS)).put("clocks", JSONArray(Decor.CLOCKS)).put("backs", JSONArray(Decor.BACKS))
+                .put("themes", JSONArray(Decor.THEMES.map { JSONObject().put("vi", it.vi).put("en", it.en).put("set", JSONObject()
+                    .put("accent", it.accent).put("color1", it.color1).put("color2", it.color2).put("textColor", it.text).put("clockColor", it.clock)) }))
                 .put("free", Store.usable())
                 .put("apps", JSONArray(Apps.list(ctx).map { JSONObject().put("pkg", it.pkg).put("label", it.label) })))
             "PUT /api/config" -> {
@@ -288,6 +291,7 @@ object WebServer {
             }
             // cập nhật app
             "GET /api/app" -> send(out, 200, JSONObject()
+                .put("name", tvName(ctx))
                 .put("version", BuildConfig.VERSION_NAME).put("code", BuildConfig.VERSION_CODE)
                 .put("state", Updater.state).put("error", Updater.error).put("percent", Updater.percent))
             "POST /api/update" -> {
@@ -328,6 +332,10 @@ object WebServer {
             else -> throw Http(404, "not found")
         }
     }
+
+    /** Tên người dùng đặt cho TV, để tDesKit liệt kê các TV đã ghép. */
+    private fun tvName(ctx: Context) = (runCatching { android.provider.Settings.Global.getString(ctx.contentResolver, "device_name") }.getOrNull()
+        ?: listOf(android.os.Build.MANUFACTURER, android.os.Build.MODEL).joinToString(" ")).trim().take(60)
 
     private fun upload(r: Req, to: File, check: (File) -> Unit) {
         if (r.len <= 0) throw Http(411, "empty")

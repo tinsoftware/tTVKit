@@ -39,8 +39,16 @@ data class Config(
     val qr: String, val qrLabel: String, val qrLink: String, val ssid: String, val wifiPass: String,
     val widgets: List<String>, val welcome: String, val quotes: String, val dates: String,
     val world1: String, val world2: String, val world3: String, val world4: String, val ticker: Boolean,
+    val font: String, val textColor: String, val clockColor: String, val clockStyle: String, val clockSec: Boolean, val bgStyle: String,
     val homeApps: List<String>, val syncUrl: String,
 ) {
+    /** Chữ phụ (khẩu hiệu, ngày âm…): nhạt hơn chữ chính một chút. Màu ARGB. */
+    fun softColor(): Int {
+        val v = textColor.substring(1).toInt(16)
+        if (v == 0xFFFFFF) return 0xFFE2E8F0.toInt()
+        return 0xFF000000.toInt() or ((v shr 16 and 255) * 9 / 10 shl 16) or ((v shr 8 and 255) * 9 / 10 shl 8) or ((v and 255) * 9 / 10)
+    }
+
     /** Nội dung mã QR trên màn hình chờ; null = không hiện. */
     fun qrContent(): String? = when (qr) {
         "link" -> qrLink.ifBlank { null }
@@ -68,6 +76,8 @@ data class Config(
         .put("qr", qr).put("qrLabel", qrLabel).put("qrLink", qrLink).put("ssid", ssid).put("wifiPass", wifiPass)
         .put("widgets", JSONArray(widgets)).put("welcome", welcome).put("quotes", quotes).put("dates", dates)
         .put("world1", world1).put("world2", world2).put("world3", world3).put("world4", world4).put("ticker", ticker)
+        .put("font", font).put("textColor", textColor).put("clockColor", clockColor)
+        .put("clockStyle", clockStyle).put("clockSec", clockSec).put("bgStyle", bgStyle)
         .put("homeApps", JSONArray(homeApps)).put("syncUrl", syncUrl)
 
     companion object {
@@ -113,6 +123,9 @@ data class Config(
                 qrLink = str("qrLink", 500), ssid = str("ssid", 64), wifiPass = j.optString("wifiPass").take(64),
                 widgets = wid, welcome = str("welcome", 120), quotes = text("quotes"), dates = text("dates"),
                 world1 = world[0], world2 = world[1], world3 = world[2], world4 = world[3], ticker = j.optBoolean("ticker", false),
+                font = pick("font", *Decor.FONTS.toTypedArray()), textColor = hex("textColor", "#FFFFFF"), clockColor = hex("clockColor", "#FFFFFF"),
+                clockStyle = pick("clockStyle", *Decor.CLOCKS.toTypedArray()), clockSec = j.optBoolean("clockSec", false),
+                bgStyle = pick("bgStyle", *Decor.BACKS.toTypedArray()),
                 homeApps = apps,
                 syncUrl = str("syncUrl", 500).let { if (it.startsWith("https://")) it else "" },
             )

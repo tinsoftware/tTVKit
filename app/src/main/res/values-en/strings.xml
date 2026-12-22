@@ -55,4 +55,5 @@
     <string name="up_cancelled">installation cancelled</string>
     <string name="up_blocked">the TV blocks installing</string>
     <string name="up_install">could not install</string>
+    <string name="apps_hint">Press down to open apps</string>
 </resources>

@@ -61,6 +61,26 @@ class WidgetsTest {
             Widgets.parseDates("24/12/2026 Khai trương\n 15/8 âm Giỗ ông\nsai\n32/1 sai\n1/2  x y\n5/5"))
     }
 
+    /** Bản tự chỉnh nằm trong vòng trái / phải: đi hết vòng, hoặc bấm ngược lại, là về đúng nó. */
+    @Test fun ownLayoutComesBack() {
+        val mine = Config.from(JSONObject("""{"company":"An Phát","layout":"center","widgets":["wifi","month"],"clockStyle":"led","ticker":true}"""))
+        for (right in listOf(true, false)) {
+            var c = mine
+            var own: Preset? = null
+            val seen = HashSet<String>()
+            repeat(Preset.ALL.size + 1) {
+                val (p, o) = Preset.step(c, own, right)
+                own = o; c = p.apply(c); seen += p.id
+            }
+            assertEquals(mine, c)
+            assertEquals(Preset.ALL.size + 1, seen.size)
+            val (a, o) = Preset.step(mine, null, right)
+            assertEquals(mine, Preset.step(a.apply(mine), o, !right).first.apply(mine))
+        }
+        // chưa tự chỉnh gì: chỉ có các bố cục mẫu
+        assertEquals(null, Preset.step(Preset.ALL[0].apply(mine), null, true).second)
+    }
+
     @Test fun presets() {
         val c = Config.from(JSONObject("""{"company":"An Phát","color1":"#112233","notices":[{"text":"a"}]}"""))
         for (p in Preset.ALL) {

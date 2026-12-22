@@ -26,25 +26,33 @@ import kotlin.random.Random
 /** Màn hình chờ hoàn chỉnh: nền + logo, đồng hồ, lịch, thời tiết, thông báo, mã QR. */
 @SuppressLint("ViewConstructor")
 class SaverView(ctx: Context, private val c: Config, private val now: () -> Calendar = { Calendar.getInstance() }) : FrameLayout(ctx) {
-    private val ui = Ui(ctx)
+    private val ui = Ui(ctx, c.font)
+    private val ink = Color.parseColor(c.textColor)
+    private val soft = c.softColor()
     private val main = Handler(Looper.getMainLooper())
     private val accent = Color.parseColor(c.accent)
     private val bg = BackgroundView(ctx, c, Store.mediaFiles())
     private val front = FrameLayout(ctx)
 
-    private val clock = ui.shadow(ui.text(if (c.layout == "float") 150 else 170, ui.head))
-    private val date = ui.shadow(ui.text(40, ui.bold))
-    private val lunar = ui.shadow(ui.text(32, ui.body, SOFT))
+    private val digital = c.clockStyle == "digital"
+    private val clock = ui.shadow(ui.text(digitalSize(c), ui.head, Color.parseColor(c.clockColor))).apply { maxLines = 1 }
+    private val drawn = if (digital) null else ClockView(ctx, ui, c, drawnSize(c), if (c.layout == "board") 620 else 1080)
+    private val date = ui.shadow(ui.text(40, ui.bold, ink))
+    private val lunar = ui.shadow(ui.text(32, ui.body, soft))
     private val weather = LinearLayout(ctx).apply { gravity = Gravity.CENTER_VERTICAL }
     private val weatherIcon = ImageView(ctx)
-    private val temp = ui.shadow(ui.text(60, ui.head))
-    private val sky = ui.shadow(ui.text(30, ui.body, SOFT))
+    private val temp = ui.shadow(ui.text(60, ui.head, ink))
+    private val sky = ui.shadow(ui.text(30, ui.body, soft))
     private val notice = ui.text(38, ui.bold).apply {
         maxLines = 2
         ellipsize = TextUtils.TruncateAt.END
         setLineSpacing(0f, 1.15f)
     }
     private val noticeBar = LinearLayout(ctx)
+    /** Khối co lại cho vừa khi hết chiều cao, để không đè lên giờ và thông báo. */
+    private var fitTop: View? = null
+    private var fitMid: View? = null
+    private var foot: View? = null
     private var floating: View? = null
     private var ticks = 0
     private var noticeText: String? = null
@@ -74,10 +82,37 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
         tick()
     }
 
-    private fun column(g: Int) = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; gravity = g }
+    /** Cột luôn cao đúng bằng nội dung, kể cả khi cao hơn màn hình – [onLayout] sẽ co lại. */
+    @SuppressLint("ViewConstructor")
+    private class Tall(ctx: Context) : LinearLayout(ctx) {
+        override fun onMeasure(w: Int, h: Int) = super.onMeasure(w, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        super.onLayout(changed, l, t, r, b)
+        val all = front.height - front.paddingTop - front.paddingBottom
+        fitMid?.let { v ->
+            val bar = if (noticeBar.visibility == View.VISIBLE) noticeBar.height + ui.px(36) else 0
+            if (v.height > 0) scaleTo(v, (all - bar) / v.height.toFloat())
+            v.translationY = -bar / 2f
+        }
+        fitTop?.let { v ->
+            v.pivotX = 0f
+            v.pivotY = 0f
+            if (v.height > 0) scaleTo(v, (all - (foot?.height ?: 0) - ui.px(30)) / v.height.toFloat())
+        }
+    }
+
+    private fun scaleTo(v: View, k: Float) {
+        val s = k.coerceIn(.3f, 1f)
+        v.scaleX = s
+        v.scaleY = s
+    }
+
+    private fun column(g: Int, tall: Boolean = false) = (if (tall) Tall(context) else LinearLayout(context)).apply { orientation = LinearLayout.VERTICAL; gravity = g }
     private fun top(m: Int) = LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.px(m) }
 
-    private fun brand(g: Int, logoH: Int, logoW: Int): LinearLayout = column(g).apply {
+    private fun brand(g: Int, logoH: Int, logoW: Int): LinearLayout = column(g, true).apply {
         if (Store.logo.exists()) {
             Ui.decode(Store.logo, ui.px(logoW), ui.px(logoH))?.let { b ->
                 addView(ImageView(context).apply {
@@ -93,12 +128,12 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
             }
         }
         if (c.company.isNotEmpty()) {
-            addView(ui.shadow(ui.text(if (g == Gravity.START) 52 else 76, ui.head)).apply {
+            addView(ui.shadow(ui.text(if (g == Gravity.START) 52 else 76, ui.head, ink)).apply {
                 text = c.company; gravity = g; maxLines = 2; ellipsize = TextUtils.TruncateAt.END
             }, top(22))
         }
         if (c.slogan.isNotEmpty()) {
-            addView(ui.shadow(ui.text(if (g == Gravity.START) 32 else 38, ui.body, SOFT)).apply {
+            addView(ui.shadow(ui.text(if (g == Gravity.START) 32 else 38, ui.body, soft)).apply {
                 text = c.slogan; gravity = g; maxLines = 2; ellipsize = TextUtils.TruncateAt.END
             }, top(12))
         }
@@ -107,13 +142,15 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
     private fun scale(w: Int, h: Int, mw: Int, mh: Int) = minOf(ui.px(mw) / w.toFloat(), ui.px(mh) / h.toFloat())
 
     private fun clockBlock(g: Int) = column(g).apply {
-        if (c.clock) addView(clock, top(0))
-        if (c.date) addView(date, top(14))
+        if (c.clock) addView(drawn ?: clock, top(0))
+        if (c.date) addView(date, top(if (digital) 14 else 24))
         if (c.lunar) addView(lunar, top(10))
     }
 
     private fun corner() {
-        front.addView(brand(Gravity.START, 170, 620), LayoutParams(ui.px(if (panel) 1104 else 1150), -2, Gravity.TOP or Gravity.START))
+        val top = brand(Gravity.START, 170, 620)
+        fitTop = top
+        front.addView(top, LayoutParams(ui.px(if (panel) 1104 else 1150), -2, Gravity.TOP or Gravity.START))
         if (!panel) front.addView(weather, LayoutParams(-2, -2, Gravity.TOP or Gravity.END))
         val row = LinearLayout(context).apply { gravity = Gravity.BOTTOM; clipChildren = false }
         row.addView(clockBlock(Gravity.START), LinearLayout.LayoutParams(0, -2, 1f))
@@ -125,12 +162,11 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
         // chừa chỗ hai bên: logo ngang dài không chạm khối thời tiết ở góc
         sky.maxWidth = ui.px(370)
         if (!panel) front.addView(weather, LayoutParams(-2, -2, Gravity.TOP or Gravity.END))
-        val mid = column(Gravity.CENTER_HORIZONTAL)
+        val mid = column(Gravity.CENTER_HORIZONTAL, true)
+        fitMid = mid
         mid.addView(brand(Gravity.CENTER_HORIZONTAL, 240, 680), LinearLayout.LayoutParams(-2, -2))
         mid.addView(clockBlock(Gravity.CENTER_HORIZONTAL), top(48))
-        front.addView(mid, LayoutParams(ui.px(if (panel) 1104 else 1240), -2, Gravity.CENTER).apply {
-            bottomMargin = if (c.notices.isEmpty()) 0 else ui.px(90)
-        })
+        front.addView(mid, LayoutParams(ui.px(if (panel) 1104 else 1240), -2, Gravity.CENTER))
         val row = LinearLayout(context).apply { gravity = Gravity.END or Gravity.BOTTOM }
         qrBlock()?.let { row.addView(it) }
         bottom(row)
@@ -145,13 +181,12 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
                 LinearLayout.LayoutParams(Math.round(b.width * s), Math.round(b.height * s)).apply { marginEnd = ui.px(36) })
         }
         row.addView(column(Gravity.START).apply {
-            if (c.company.isNotEmpty()) addView(ui.shadow(ui.text(50, ui.head)).apply { text = c.company; maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
-            if (c.slogan.isNotEmpty()) addView(ui.shadow(ui.text(30, ui.body, SOFT)).apply { text = c.slogan; maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, top(6))
+            if (c.company.isNotEmpty()) addView(ui.shadow(ui.text(50, ui.head, ink)).apply { text = c.company; maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
+            if (c.slogan.isNotEmpty()) addView(ui.shadow(ui.text(30, ui.body, soft)).apply { text = c.slogan; maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, top(6))
         }, LinearLayout.LayoutParams(0, -2, 1f))
         row.addView(column(Gravity.END).apply {
-            clock.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, ui.px(96).toFloat())
             date.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, ui.px(30).toFloat())
-            if (c.clock) addView(clock)
+            if (c.clock) addView(drawn ?: clock)
             if (c.date) addView(date, top(4))
         }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.px(36) })
         front.addView(row, LayoutParams(-1, ui.px(160), Gravity.TOP))
@@ -160,7 +195,7 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
 
     /** Kiểu bảo vệ tấm nền OLED: một khối nhỏ, đổi chỗ liên tục. */
     private fun float() {
-        val box = column(Gravity.CENTER_HORIZONTAL)
+        val box = column(Gravity.CENTER_HORIZONTAL, true)
         box.addView(brand(Gravity.CENTER_HORIZONTAL, 170, 620), LinearLayout.LayoutParams(-2, -2))
         box.addView(clockBlock(Gravity.CENTER_HORIZONTAL), top(30))
         front.addView(box, LayoutParams(-2, -2, Gravity.CENTER))
@@ -168,7 +203,8 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
     }
 
     private fun bottom(row: View) {
-        val col = column(Gravity.START).apply { clipChildren = false }
+        val col = column(Gravity.START, true).apply { clipChildren = false }
+        foot = col
         col.addView(row, LinearLayout.LayoutParams(-1, -2))
         noticeBar.gravity = Gravity.CENTER_VERTICAL
         noticeBar.background = ui.box(0x8C0B1220.toInt(), 18)
@@ -193,7 +229,7 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
             // không theo bề rộng của chữ bên dưới – nhãn dài làm khung trắng bị kéo rộng
             addView(img, LinearLayout.LayoutParams(-2, -2))
             val label = c.qrLabel.ifEmpty { if (c.qr == "wifi") "Wi-Fi: ${c.ssid}" else "" }
-            if (label.isNotEmpty()) addView(ui.shadow(ui.text(28, ui.bold)).apply {
+            if (label.isNotEmpty()) addView(ui.shadow(ui.text(28, ui.bold, ink)).apply {
                 text = label; gravity = Gravity.CENTER; maxWidth = ui.px(if (panel) 300 else 420); maxLines = 3
             }, top(16))
         }
@@ -203,7 +239,11 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
         val t = now()
         val h = t.get(Calendar.HOUR_OF_DAY)
         val m = t.get(Calendar.MINUTE)
-        clock.text = Dates.clock(h, m, c.clock24)
+        if (drawn != null) drawn.update(t) else {
+            clock.text = Dates.clock(h, m, c.clock24, if (c.clockSec) t.get(Calendar.SECOND) else -1)
+            // giữ bề rộng cố định – không thì cả khối giờ giật qua lại mỗi giây
+            if (c.clockSec) clock.minWidth = Math.ceil(clock.paint.measureText(clock.text.toString().replace(Regex("\\d"), wide)).toDouble()).toInt()
+        }
         date.text = Dates.date(t, c.lang)
         lunar.text = Dates.lunar(t, c.lang)
 
@@ -299,13 +339,27 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
         bg.stop()
     }
 
-    private companion object { const val SOFT = 0xFFE2E8F0.toInt() }
+    private val wide by lazy { (0..9).maxByOrNull { clock.paint.measureText("$it") }.toString() }
+
+    private companion object {
+        fun digitalSize(c: Config): Int {
+            val n = when (c.layout) { "board" -> 96; "float" -> 150; else -> 170 }
+            return if (!c.clockSec) n else if (c.clock24) n * 85 / 100 else n * 66 / 100
+        }
+
+        fun drawnSize(c: Config) = when (c.layout) {
+            "board" -> if (c.clockStyle == "analog") 118 else 108
+            "float" -> if (c.clockStyle == "analog") 300 else 200
+            else -> if (c.clockStyle == "analog") 330 else 220
+        }
+    }
 }
 
 /** Vẽ các nét do [Widgets] tính, co theo màn hình thật. */
 @SuppressLint("ViewConstructor")
 class WidgetsView(ctx: Context, private val ui: Ui, private val c: Config) : View(ctx) {
     private var ops = emptyList<Op>()
+    private val ink = Color.parseColor(c.textColor)
     private var key = ""
     private var icon = 0
     private var qrText = ""
@@ -339,7 +393,7 @@ class WidgetsView(ctx: Context, private val ui: Ui, private val c: Config) : Vie
             else -> if (o.text.isNotEmpty()) {
                 tp.typeface = when (o.font) { 'h' -> ui.head; 'b' -> ui.bold; else -> ui.body }
                 tp.textSize = ui.px(o.size * 10) / 10f
-                tp.color = o.color
+                tp.color = if (o.color == Color.WHITE) ink else o.color
                 val w = ui.px(o.w)
                 val l = StaticLayout.Builder.obtain(o.text, 0, o.text.length, tp, w).setIncludePad(false).setMaxLines(o.lines)
                     .setEllipsize(TextUtils.TruncateAt.END).setEllipsizedWidth(w)
@@ -356,9 +410,11 @@ class WidgetsView(ctx: Context, private val ui: Ui, private val c: Config) : Vie
 object Dates {
     private val VI = arrayOf("Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy")
 
-    fun clock(h: Int, m: Int, h24: Boolean) =
-        if (h24) String.format(Locale.US, "%02d:%02d", h, m)
-        else String.format(Locale.US, "%d:%02d %s", if (h % 12 == 0) 12 else h % 12, m, if (h < 12) "AM" else "PM")
+    fun clock(h: Int, m: Int, h24: Boolean, s: Int = -1): String {
+        val sec = if (s < 0) "" else String.format(Locale.US, ":%02d", s)
+        return if (h24) String.format(Locale.US, "%02d:%02d", h, m) + sec
+        else String.format(Locale.US, "%d:%02d%s %s", if (h % 12 == 0) 12 else h % 12, m, sec, if (h < 12) "AM" else "PM")
+    }
 
     fun date(t: Calendar, lang: String): String =
         if (lang == "en") java.text.SimpleDateFormat("EEEE, MMMM d, yyyy", Locale.US).apply { timeZone = t.timeZone }.format(t.time)

@@ -1,0 +1,58 @@
+back plain C62B0CBA 0
+back waves E88B17C9 4
+back hills B9A61389 5
+back hex 9F6E3E8D 193
+back dots C429CE56 576
+back rays 27B7C131 20
+back bokeh 349CA3D2 68
+back stars 2033CE67 204
+back geo F37BDE11 108
+back blossom D8886B4F 276
+clock analog 0 9 5 0 EDC56BC3 69
+clock analog 0 9 5 1 A480DD95 70
+clock analog 0 9 5 2 EDC56BC3 69
+clock analog 0 9 5 3 A480DD95 70
+clock analog 9 41 30 0 F5927889 69
+clock analog 9 41 30 1 F9D24893 70
+clock analog 9 41 30 2 F5927889 69
+clock analog 9 41 30 3 F9D24893 70
+clock analog 12 0 59 0 47FF99DD 69
+clock analog 12 0 59 1 6496B357 70
+clock analog 12 0 59 2 47FF99DD 69
+clock analog 12 0 59 3 6496B357 70
+clock analog 23 58 1 0 878803E9 69
+clock analog 23 58 1 1 8B7BD0FA 70
+clock analog 23 58 1 2 878803E9 69
+clock analog 23 58 1 3 8B7BD0FA 70
+clock led 0 9 5 0 884A82FB 30
+clock led 0 9 5 1 D11A454F 44
+clock led 0 9 5 2 C6BAD294 31
+clock led 0 9 5 3 E46509F1 45
+clock led 9 41 30 0 12867EEB 30
+clock led 9 41 30 1 15861FA3 44
+clock led 9 41 30 2 8025AD4B 31
+clock led 9 41 30 3 3EA787EE 45
+clock led 12 0 59 0 B7DD110C 30
+clock led 12 0 59 1 C3AFF464 44
+clock led 12 0 59 2 FEB129A5 31
+clock led 12 0 59 3 071A14C4 45
+clock led 23 58 1 0 58854253 30
+clock led 23 58 1 1 A82C9838 44
+clock led 23 58 1 2 B30853E2 31
+clock led 23 58 1 3 6863CA88 45
+clock flip 0 9 5 0 D82750EB 8
+clock flip 0 9 5 1 7103BD8D 12
+clock flip 0 9 5 2 40C71520 9
+clock flip 0 9 5 3 D3D171F2 13
+clock flip 9 41 30 0 15376D16 8
+clock flip 9 41 30 1 4A01522E 12
+clock flip 9 41 30 2 B0AD2466 9
+clock flip 9 41 30 3 0319945A 13
+clock flip 12 0 59 0 7BF1D19D 8
+clock flip 12 0 59 1 24B5A8CE 12
+clock flip 12 0 59 2 272D15C8 9
+clock flip 12 0 59 3 41FC9913 13
+clock flip 23 58 1 0 80FA1D96 8
+clock flip 23 58 1 1 F4B26960 12
+clock flip 23 58 1 2 D4B76D9A 9
+clock flip 23 58 1 3 79EEF718 13

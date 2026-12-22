@@ -56,4 +56,5 @@
     <string name="up_cancelled">đã hủy cài</string>
     <string name="up_blocked">TV chặn cài đặt</string>
     <string name="up_install">không cài được</string>
+    <string name="apps_hint">Bấm mũi tên xuống để mở app</string>
 </resources>

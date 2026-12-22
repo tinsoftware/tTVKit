@@ -12,7 +12,9 @@ Một APK, không cần tài khoản, không cần máy chủ, không quảng c�
 - **Màn hình chờ:** logo, tên, khẩu hiệu, màu; nền chuyển màu hoặc ảnh / video; đồng hồ, ngày dương – âm lịch, thời tiết;
   thông báo theo khung giờ và ngày; mã QR Wi-Fi khách hoặc liên kết; 4 bố cục (có bảng tin ba cột, và kiểu đổi chỗ liên tục cho TV OLED).
 - **Widget:** lời chào khách, lịch tháng, lịch tuần, lịch vạn niên, đếm ngược, ngày lễ và ngày riêng sắp tới, trích dẫn, giờ thế giới, QR kết nối Wi-Fi; thông báo dạng chữ chạy.
-- **Bố cục mẫu:** tối giản, lễ tân, phòng họp, văn phòng, cửa hàng, gia đình, lịch vạn niên, di chuyển. Đang xem màn hình thì bấm **trái / phải** trên remote để chuyển.
+- **Bố cục mẫu:** tối giản, lễ tân, phòng họp, văn phòng, cửa hàng, gia đình, lịch vạn niên, di chuyển. Đang xem màn hình thì bấm **trái / phải** trên remote để chuyển; vòng chuyển có *Bản của bạn* để quay về màn hình đã soạn.
+- **Kiểu dáng:** 6 bộ phông, 10 bộ màu, 9 họa tiết nền; đồng hồ số, kim, đèn LED, thẻ lật.
+- **Mở nhanh app:** đang xem màn hình thì bấm **mũi tên xuống** để hiện các app cài trên TV (YouTube, Apple TV…).
 - **Tùy chỉnh bằng điện thoại / máy tính:** mở tDesKit trên TV, quét mã QR. Đang xem thử thì sửa gì TV đổi theo ngay.
 - **Màn hình chính:** logo + lưới app chọn sẵn (thử nghiệm).
 - **Nhiều TV:** xuất / nhập hồ sơ .zip, hoặc cho TV tự tải hồ sơ từ một địa chỉ https.
@@ -23,7 +25,7 @@ Một APK, không cần tài khoản, không cần máy chủ, không quảng c�
 
 ```bash
 adb connect <IP-TV>:5555
-adb install -r tDesKit-TV-0.4.0.apk
+adb install -r tDesKit-TV-0.5.0.apk
 adb shell pm grant net.tinsoftware.tdeskit android.permission.WRITE_SECURE_SETTINGS
 ```
 
@@ -51,7 +53,7 @@ cho chính app) và hiện trên app khác (Android đòi quyền này mới cho
 
 ## Phát triển
 
-- Kotlin, View thường, không AndroidX; thư viện: ZXing core (Apache 2.0), BouncyCastle (MIT). Biểu tượng Lucide (ISC), phông Chakra Petch + Exo 2 (OFL).
+- Kotlin, View thường, không AndroidX; thư viện: ZXing core (Apache 2.0), BouncyCastle (MIT). Biểu tượng Lucide (ISC), phông Chakra Petch, Exo 2 và bộ `TDK-*` (cắt gọn, đổi tên từ Be Vietnam Pro, Playfair Display, Quicksand, Dancing Script, Anton) – đều OFL, giấy phép trong `assets/fonts`.
 - `gradle :app:testDebugUnitTest :app:lintDebug :app:assembleRelease` (JDK 17+, Android SDK 35).
 - Khóa ký chính thức: chạy `scripts/tao-khoa.bat` trên Windows (chỉ dùng công cụ có sẵn), giữ kỹ thư mục khóa, đưa 2 secret lên GitHub theo hướng dẫn trong đó.
   Build tại chỗ thì đặt `TTVKIT_KEYSTORE`, `TTVKIT_KEYSTORE_PASS`, `TTVKIT_KEY_ALIAS`, `TTVKIT_KEY_PASS`; không đặt thì ký bằng khóa thử – bản ký khác khóa không cài đè lên nhau được. Không commit khóa.

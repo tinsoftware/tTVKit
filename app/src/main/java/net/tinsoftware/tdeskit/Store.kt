@@ -138,15 +138,23 @@ object Store {
             }
             val c = requireNotNull(cfg) { "config.json" }
             c.put("syncUrl", config.syncUrl)
+            // hồ sơ soạn trên PC chưa lấy danh sách app: giữ các app đã chọn trên TV này
+            if (!c.has("homeApps")) c.put("homeApps", org.json.JSONArray(config.homeApps))
             logo.delete()
             File(tmp, "logo.png").let { if (it.exists()) move(it, logo) }
             media.deleteRecursively()
             move(tm, media)
+            own = null   // hồ sơ mới: bản tự chỉnh cũ không còn đúng
             save(Config.from(c))
         } finally {
             tmp.deleteRecursively()
         }
     }
+
+    /** Cách bày người dùng tự chỉnh, để bấm trái / phải trên remote quay về được sau khi xem các bố cục mẫu. */
+    var own: Preset?
+        get() = runCatching { Preset.own(Config.from(JSONObject(File(logo.parentFile, "own.json").readText()))) }.getOrNull()
+        set(v) { runCatching { File(logo.parentFile, "own.json").let { if (v == null) it.delete() else it.writeText(v.toJson().toString()) } } }
 
     const val MAX_PROFILE = 2_000_000_000L
     const val MIN_FREE = 200_000_000L

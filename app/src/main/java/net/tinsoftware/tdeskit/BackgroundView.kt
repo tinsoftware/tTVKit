@@ -39,6 +39,7 @@ class BackgroundView(ctx: Context, private val c: Config, files: List<File>) : F
             intArrayOf(Color.parseColor(c.color1), Color.parseColor(c.color2)),
         )
         if (c.bgMode != "media") list = emptyList()
+        if (list.isEmpty() && c.bgStyle != "plain") pattern()
         val dim = View(ctx)
         if (list.isNotEmpty()) {
             // lớp phủ tối để chữ luôn đọc được trên ảnh sáng: đều cả khung + đậm hơn ở mép trên / dưới
@@ -48,6 +49,21 @@ class BackgroundView(ctx: Context, private val c: Config, files: List<File>) : F
         }
         addView(dim, LayoutParams(-1, -1))
         if (list.isNotEmpty()) next()
+    }
+
+    private fun pattern() {
+        val w = minOf(ui.width, 1920)
+        val h = Math.round(ui.height * (w / ui.width.toFloat()))
+        fun put(b: android.graphics.Bitmap) = ImageView(context).also {
+            it.scaleType = ImageView.ScaleType.FIT_XY
+            it.setImageBitmap(b)
+            addView(it, 0, LayoutParams(-1, -1))
+        }
+        BackImage.cached(c, w, h)?.let { put(it); return }
+        pool.execute {
+            val b = runCatching { BackImage.make(c, w, h) }.getOrNull() ?: return@execute
+            main.post { if (alive) put(b).apply { alpha = 0f; animate().alpha(1f).setDuration(500).start() } }
+        }
     }
 
     private fun next() {
@@ -75,13 +91,16 @@ class BackgroundView(ctx: Context, private val c: Config, files: List<File>) : F
                     setImageBitmap(bmp)
                 }
                 show(v)
-                if (c.motion) {
-                    v.animate().scaleX(1.09f).scaleY(1.09f).setInterpolator(LinearInterpolator())
-                        .setDuration(c.slideSec * 1000L + FADE).start()
-                }
+                if (c.motion) zoom(v, 1.09f)
                 if (list.size > 1) main.postDelayed(::next, c.slideSec * 1000L)
             }
         }
+    }
+
+    /** Phóng chậm; chỉ có một ảnh thì phóng ra rồi thu vào mãi, không đứng yên sau lượt đầu. */
+    private fun zoom(v: View, to: Float) {
+        v.animate().scaleX(to).scaleY(to).setInterpolator(LinearInterpolator()).setDuration(c.slideSec * 1000L + FADE)
+            .withEndAction { if (alive && list.size == 1) zoom(v, if (to > 1f) 1f else 1.09f) }.start()
     }
 
     private fun video(f: File) {
@@ -146,7 +165,9 @@ class BackgroundView(ctx: Context, private val c: Config, files: List<File>) : F
     private fun fadeOthers(v: View) {
         val old = current
         current = v
-        v.animate().alpha(1f).setDuration(FADE).withEndAction { old?.let { removeView(it) } }.start()
+        // không dùng v.animate(): bộ đó còn giữ việc phóng ảnh, đặt chung thì lệnh sau đè lệnh trước
+        android.animation.ObjectAnimator.ofFloat(v, View.ALPHA, 1f).setDuration(FADE).start()
+        main.postDelayed({ old?.let { it.animate().cancel(); removeView(it) } }, FADE)
     }
 
     /** Đóng trình phát có thể mất vài giây trên TV yếu – làm ở luồng nền để không khựng giao diện. */

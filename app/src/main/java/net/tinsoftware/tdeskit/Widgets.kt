@@ -368,6 +368,21 @@ class Preset(
     fun matches(c: Config) = apply(c) == c
 
     companion object {
+        private const val OWN = "own"
+
+        fun own(c: Config) = Preset(OWN, "Bản của bạn", "Your layout", c.layout, c.widgets, c.clock, c.date, c.lunar, c.ticker)
+
+        /**
+         * Bấm trái / phải trên remote: đi vòng qua các bố cục mẫu và bản người dùng tự chỉnh. [own] là bản tự chỉnh đã nhớ.
+         * Trả về (bố cục kế tiếp, bản tự chỉnh cần nhớ).
+         */
+        fun step(c: Config, own: Preset?, right: Boolean): Pair<Preset, Preset?> {
+            val keep = if (ALL.none { it.matches(c) }) own(c) else own
+            val ring = listOfNotNull(keep) + ALL
+            val i = ring.indexOfFirst { it.matches(c) }
+            return ring[(i + (if (right) 1 else ring.size - 1)) % ring.size] to keep
+        }
+
         val ALL = listOf(
             Preset("simple", "Tối giản", "Minimal", "corner", emptyList(), true, true, false, false),
             Preset("reception", "Lễ tân", "Reception", "center", listOf("welcome", "week", "wifi"), true, true, true, false),

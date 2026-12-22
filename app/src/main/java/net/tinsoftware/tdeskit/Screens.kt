@@ -85,19 +85,80 @@ class PreviewActivity : ServedActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
+    private var bar: View? = null
+    private var hinted = false
+    private val main = Handler(Looper.getMainLooper())
+
     override fun render() {
+        val open = bar != null
         view?.stop()
-        view = SaverView(this, Store.config).also { setContentView(it) }
+        bar = null
+        val v = SaverView(this, Store.config)
+        view = v
+        setContentView(FrameLayout(this).apply { addView(v, FrameLayout.LayoutParams(-1, -1)) })
+        if (open) openApps() else if (!hinted) hint()
+    }
+
+    /** Nhắc cách mở app, chỉ khi vừa vào màn hình này. */
+    private fun hint() {
+        hinted = true
+        val ui = Ui(this)
+        val t = ui.text(26, ui.bold).apply {
+            setText(R.string.apps_hint)
+            background = ui.box(0xD90F172A.toInt(), 30)
+            setPadding(ui.px(30), ui.px(14), ui.px(30), ui.px(14))
+        }
+        addContentView(t, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = ui.px(14) })
+        main.postDelayed({ t.animate().alpha(0f).setDuration(600).start() }, 5000)
+    }
+
+    /** Hàng app ở đáy màn hình: trái / phải chọn, OK mở, Back hoặc mũi tên lên đóng. */
+    private fun openApps() {
+        if (bar != null) return
+        val c = Store.config
+        val ui = Ui(this, c.font)
+        val apps = Apps.chosen(Apps.list(this), c.homeApps)
+        val row = LinearLayout(this).apply { clipChildren = false; clipToPadding = false; setPadding(ui.px(96), ui.px(26), ui.px(96), ui.px(34)) }
+        for (a in apps) row.addView(appTile(this, ui, Color.parseColor(c.accent), a.label, a) { Apps.open(this, a.pkg) },
+            LinearLayout.LayoutParams(ui.px(240), ui.px(196)).apply { marginEnd = ui.px(22) })
+        val s = android.widget.HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            isFocusable = false
+            clipChildren = false
+            background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xB30B1220.toInt(), 0xF20B1220.toInt()))
+            addView(row)
+        }
+        bar = s
+        addContentView(s, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
+        s.translationY = ui.px(260).toFloat()
+        s.animate().translationY(0f).setDuration(180).start()
+        row.getChildAt(0)?.requestFocus()
+    }
+
+    private fun closeApps(): Boolean {
+        val b = bar ?: return false
+        bar = null
+        (b.parent as? android.view.ViewGroup)?.removeView(b)
+        return true
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() { if (!closeApps()) @Suppress("DEPRECATION") super.onBackPressed() }
+
+    override fun onKeyDown(k: Int, e: android.view.KeyEvent?): Boolean {
+        if (k == android.view.KeyEvent.KEYCODE_DPAD_DOWN) { openApps(); return true }
+        if (k == android.view.KeyEvent.KEYCODE_DPAD_UP && closeApps()) return true
+        return super.onKeyDown(k, e)
     }
 
     override fun onKeyUp(k: Int, e: android.view.KeyEvent?): Boolean {
+        if (bar != null) return super.onKeyUp(k, e)
         if (k == android.view.KeyEvent.KEYCODE_DPAD_CENTER || k == android.view.KeyEvent.KEYCODE_ENTER ||
             k == android.view.KeyEvent.KEYCODE_MENU) { finish(); return true }
         // mũi tên trái / phải: chuyển nhanh giữa các bố cục mẫu
         if (k == android.view.KeyEvent.KEYCODE_DPAD_LEFT || k == android.view.KeyEvent.KEYCODE_DPAD_RIGHT) {
-            val all = Preset.ALL
-            val i = all.indexOfFirst { it.matches(Store.config) }
-            val p = if (k == android.view.KeyEvent.KEYCODE_DPAD_RIGHT) all[(i + 1) % all.size] else all[(if (i < 0) all.size else i + all.size - 1) % all.size]
+            val (p, own) = Preset.step(Store.config, Store.own, k == android.view.KeyEvent.KEYCODE_DPAD_RIGHT)
+            Store.own = own
             Store.save(p.apply(Store.config))
             tip?.cancel()
             tip = Toast.makeText(this, if (java.util.Locale.getDefault().language == "vi") p.vi else p.en, Toast.LENGTH_SHORT).also { it.show() }
@@ -109,6 +170,8 @@ class PreviewActivity : ServedActivity() {
     override fun onStop() {
         view?.stop()
         view = null
+        main.removeCallbacksAndMessages(null)
+        closeApps()
         super.onStop()
     }
 }
@@ -311,6 +374,11 @@ object Apps {
             .sortedBy { it.label.lowercase() }
     }
 
+    fun open(a: Activity, pkg: String) {
+        val i = a.packageManager.getLeanbackLaunchIntentForPackage(pkg) ?: a.packageManager.getLaunchIntentForPackage(pkg)
+        runCatching { a.startActivity(i) }
+    }
+
     /** Theo đúng thứ tự người dùng chọn; chưa chọn app nào thì hiện tất cả. */
     fun chosen(all: List<TvApp>, pick: List<String>): List<TvApp> =
         if (pick.isEmpty()) all else pick.mapNotNull { p -> all.find { it.pkg == p } }
@@ -345,8 +413,9 @@ class HomeActivity : Activity() {
     private fun render() {
         main.removeCallbacksAndMessages(null)
         bg?.stop()
-        val ui = Ui(this)
         val c = Store.config
+        val ui = Ui(this, c.font)
+        val ink = Color.parseColor(c.textColor)
         val root = FrameLayout(this)
         bg = BackgroundView(this, c, Store.mediaFiles()).also { root.addView(it, FrameLayout.LayoutParams(-1, -1)) }
         val col = LinearLayout(this).apply {
@@ -359,10 +428,10 @@ class HomeActivity : Activity() {
                 setImageBitmap(it); scaleType = ImageView.ScaleType.FIT_START; adjustViewBounds = true
             }, LinearLayout.LayoutParams(-2, ui.px(120)).apply { marginEnd = ui.px(30) })
         }
-        header.addView(ui.shadow(ui.text(46, ui.head)).apply { text = c.company; maxLines = 1 }, LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(ui.shadow(ui.text(46, ui.head, ink)).apply { text = c.company; maxLines = 1 }, LinearLayout.LayoutParams(0, -2, 1f))
         val right = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.END }
-        val clock = ui.shadow(ui.text(72, ui.head))
-        val date = ui.shadow(ui.text(28, ui.bold, 0xFFE2E8F0.toInt()))
+        val clock = ui.shadow(ui.text(72, ui.head, Color.parseColor(c.clockColor)))
+        val date = ui.shadow(ui.text(28, ui.bold, c.softColor()))
         right.addView(clock, LinearLayout.LayoutParams(-2, -2))
         right.addView(date, LinearLayout.LayoutParams(-2, -2))
         header.addView(right)
@@ -384,15 +453,12 @@ class HomeActivity : Activity() {
         val tiles = ArrayList<View>()
         val apps = Apps.chosen(Apps.list(this), c.homeApps)
         val settings = Intent(Settings.ACTION_SETTINGS)
-        for (a in apps) tiles += tile(ui, accent, a.label, a) {
-            val i = packageManager.getLeanbackLaunchIntentForPackage(a.pkg) ?: packageManager.getLaunchIntentForPackage(a.pkg)
-            runCatching { startActivity(i) }
-        }
+        for (a in apps) tiles += appTile(this, ui, accent, a.label, a) { Apps.open(this, a.pkg) }
         val settingsPkg = packageManager.resolveActivity(settings, 0)?.activityInfo?.packageName
-        if (apps.none { it.pkg == settingsPkg }) tiles += tile(ui, accent, getString(R.string.tv_settings), null, R.drawable.ic_settings) {
+        if (apps.none { it.pkg == settingsPkg }) tiles += appTile(this, ui, accent, getString(R.string.tv_settings), null, R.drawable.ic_settings) {
             runCatching { startActivity(settings) }
         }
-        tiles += tile(ui, accent, getString(R.string.customize), null, R.drawable.ic_palette) {
+        tiles += appTile(this, ui, accent, getString(R.string.customize), null, R.drawable.ic_palette) {
             startActivity(Intent(this, MainActivity::class.java))
         }
         for (line in tiles.chunked(5)) {
@@ -410,37 +476,38 @@ class HomeActivity : Activity() {
         setContentView(root)
         tiles.first().requestFocus()
     }
+}
 
-    private fun tile(ui: Ui, accent: Int, label: String, app: TvApp?, icon: Int = 0, act: () -> Unit): View {
-        val card = FrameLayout(this)
-        val banner = app?.info?.activityInfo?.let { runCatching { it.loadBanner(packageManager) }.getOrNull() }
-        val img = ImageView(this)
-        if (banner != null) {
-            img.setImageDrawable(banner)
-            img.scaleType = ImageView.ScaleType.CENTER_CROP
-            card.addView(img, FrameLayout.LayoutParams(-1, -1))
-        } else {
-            if (app != null) img.setImageDrawable(app.info.loadIcon(packageManager)) else img.setImageResource(icon)
-            card.addView(img, FrameLayout.LayoutParams(ui.px(96), ui.px(96), Gravity.CENTER))
-        }
-        card.background = ui.box(0xB31E293B.toInt(), 16)
-        card.clipToOutline = true
-        val name: TextView = ui.shadow(ui.text(26, ui.bold)).apply {
-            text = label; gravity = Gravity.CENTER_HORIZONTAL; maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END
-        }
-        return LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            clipChildren = false
-            isFocusable = true
-            contentDescription = label
-            addView(card, LinearLayout.LayoutParams(-1, ui.px(180)))
-            addView(name, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.px(18) })
-            setOnClickListener { act() }
-            setOnFocusChangeListener { v, f ->
-                card.foreground = if (f) ui.box(Color.TRANSPARENT, 16, accent) else null
-                v.animate().scaleX(if (f) 1.07f else 1f).scaleY(if (f) 1.07f else 1f).setDuration(120).start()
-            }
+/** Ô app: ảnh bìa (hoặc biểu tượng) + tên, phóng nhẹ khi được chọn. */
+internal fun appTile(ctx: Context, ui: Ui, accent: Int, label: String, app: TvApp?, icon: Int = 0, act: () -> Unit): View {
+    val card = FrameLayout(ctx)
+    val banner = app?.info?.activityInfo?.let { runCatching { it.loadBanner(ctx.packageManager) }.getOrNull() }
+    val img = ImageView(ctx)
+    if (banner != null) {
+        img.setImageDrawable(banner)
+        img.scaleType = ImageView.ScaleType.CENTER_CROP
+        card.addView(img, FrameLayout.LayoutParams(-1, -1))
+    } else {
+        if (app != null) img.setImageDrawable(app.info.loadIcon(ctx.packageManager)) else img.setImageResource(icon)
+        card.addView(img, FrameLayout.LayoutParams(ui.px(96), ui.px(96), Gravity.CENTER))
+    }
+    card.background = ui.box(0xB31E293B.toInt(), 16)
+    card.clipToOutline = true
+    val name: TextView = ui.shadow(ui.text(26, ui.bold)).apply {
+        text = label; gravity = Gravity.CENTER_HORIZONTAL; maxLines = 1
+        ellipsize = android.text.TextUtils.TruncateAt.END
+    }
+    return LinearLayout(ctx).apply {
+        orientation = LinearLayout.VERTICAL
+        clipChildren = false
+        isFocusable = true
+        contentDescription = label
+        addView(card, LinearLayout.LayoutParams(-1, 0, 1f))
+        addView(name, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.px(18) })
+        setOnClickListener { act() }
+        setOnFocusChangeListener { v, f ->
+            card.foreground = if (f) ui.box(Color.TRANSPARENT, 16, accent) else null
+            v.animate().scaleX(if (f) 1.07f else 1f).scaleY(if (f) 1.07f else 1f).setDuration(120).start()
         }
     }
 }

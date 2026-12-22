@@ -16,12 +16,15 @@ import java.io.File
 import kotlin.math.max
 
 /** Kích thước tính theo khung 1920 × 1080, tự co theo màn hình thật (720p, 1080p, 4K). */
-class Ui(val ctx: Context) {
+class Ui(val ctx: Context, set: String = "tech") {
     private val dm = ctx.resources.displayMetrics
     private val k = minOf(dm.widthPixels / 1920f, dm.heightPixels / 1080f)
-    val head: Typeface = font(ctx, "ChakraPetch-SemiBold.ttf")
-    val body: Typeface = font(ctx, "Exo2-Regular.ttf")
-    val bold: Typeface = font(ctx, "Exo2-Bold.ttf")
+    val head: Typeface = font(ctx, when (set) {
+        "modern" -> "TDK-ModernBold.ttf"; "serif" -> "TDK-Serif.ttf"; "round" -> "TDK-Round.ttf"
+        "hand" -> "TDK-Hand.ttf"; "poster" -> "TDK-Poster.ttf"; else -> "ChakraPetch-SemiBold.ttf"
+    })
+    val body: Typeface = font(ctx, when (set) { "tech" -> "Exo2-Regular.ttf"; "round" -> "TDK-Round.ttf"; else -> "TDK-Modern.ttf" })
+    val bold: Typeface = font(ctx, when (set) { "tech" -> "Exo2-Bold.ttf"; "round" -> "TDK-Round.ttf"; else -> "TDK-ModernBold.ttf" })
 
     fun px(v: Int) = Math.round(v * k)
     val width get() = dm.widthPixels
