@@ -9,6 +9,10 @@
     <string name="preview">Show the tTVKit screen</string>
     <string name="set_dream">Set as screensaver</string>
     <string name="restore_dream">Restore previous screensaver</string>
+    <string name="auto_title">Show tTVKit when the TV turns on</string>
+    <string name="auto_on">Show tTVKit when the TV turns on: yes</string>
+    <string name="auto_off">Show tTVKit when the TV turns on: no</string>
+    <string name="auto_hint">Allow tDesKit to "Display over other apps" so it can appear by itself.</string>
     <string name="open_home">Open tTVKit home screen</string>
     <string name="use_home">Use as home screen</string>
     <string name="stop_home">Stop using as home screen</string>
@@ -17,7 +21,7 @@
     <string name="need_adb">This TV has not allowed the app to set the screensaver yet. On a computer, run cai-dat.bat, or run this command:</string>
     <string name="done">Done</string>
     <string name="failed">Could not complete: %1$s</string>
-    <string name="home_hint">Press Home on the remote and choose tDesKit. If the TV does not ask, its maker has blocked changing the home screen.</string>
+    <string name="home_hint">Press Home on the remote and choose tDesKit. If the TV does not ask, its maker has blocked changing the home screen: use Show tTVKit when the TV turns on instead.</string>
     <string name="tv_settings">TV settings</string>
     <string name="customize">Customize</string>
     <string name="join">Watch a presentation (tShare)</string>

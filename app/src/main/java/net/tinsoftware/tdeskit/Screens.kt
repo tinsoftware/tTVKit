@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.graphics.Color
 import android.graphics.drawable.StateListDrawable
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -83,6 +84,23 @@ class PreviewActivity : ServedActivity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        visible = true
+    }
+
+    override fun onPause() {
+        visible = false
+        super.onPause()
+    }
+
+    companion object {
+        /** Đang ở trước mặt người xem (AutoShow hỏi để không mở chồng). */
+        @Volatile
+        var visible = false
+            private set
     }
 
     private var bar: View? = null
@@ -284,6 +302,13 @@ class MainActivity : ServedActivity() {
         if (DreamSetting.allowed(this)) {
             if (on) add(R.string.restore_dream) { attempt { DreamSetting.restore(this) } }
             else add(R.string.set_dream) { attempt { DreamSetting.set(this) } }
+        }
+        add(if (AutoShow.on(this)) R.string.auto_on else R.string.auto_off) {
+            AutoShow.set(this, !AutoShow.on(this))
+            if (AutoShow.on(this) && !AutoShow.allowed(this)) {
+                Toast.makeText(this, R.string.auto_hint, Toast.LENGTH_LONG).show()
+                runCatching { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) }
+            }
         }
         add(R.string.open_home) { startActivity(Intent(this, HomeActivity::class.java)) }
         if (HomeSetting.enabled(this)) add(R.string.stop_home) { attempt { HomeSetting.set(this, false) } }

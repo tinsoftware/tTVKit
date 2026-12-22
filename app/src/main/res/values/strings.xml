@@ -10,6 +10,10 @@
     <string name="preview">Hiện màn hình tTVKit</string>
     <string name="set_dream">Đặt làm màn hình chờ</string>
     <string name="restore_dream">Khôi phục màn hình chờ cũ</string>
+    <string name="auto_title">Hiện tTVKit khi mở TV</string>
+    <string name="auto_on">Hiện tTVKit khi mở TV: đang bật</string>
+    <string name="auto_off">Hiện tTVKit khi mở TV: đang tắt</string>
+    <string name="auto_hint">TV cần cho phép tDesKit "Hiện trên ứng dụng khác" thì mới tự hiện được.</string>
     <string name="open_home">Mở màn hình chính tTVKit</string>
     <string name="use_home">Dùng làm màn hình chính</string>
     <string name="stop_home">Thôi dùng làm màn hình chính</string>
@@ -18,7 +22,7 @@
     <string name="need_adb">TV này chưa cho app đặt màn hình chờ. Trên máy tính, chạy tệp cai-dat.bat, hoặc chạy lệnh:</string>
     <string name="done">Đã xong</string>
     <string name="failed">Không thực hiện được: %1$s</string>
-    <string name="home_hint">Bấm nút Home trên remote rồi chọn tDesKit. Nếu TV không hỏi, hãng đã chặn đổi màn hình chính.</string>
+    <string name="home_hint">Bấm nút Home trên remote rồi chọn tDesKit. Nếu TV không hỏi, hãng đã chặn đổi màn hình chính: dùng mục Hiện tTVKit khi mở TV.</string>
     <string name="tv_settings">Cài đặt TV</string>
     <string name="customize">Tùy chỉnh</string>
     <string name="join">Xem trình chiếu (tShare)</string>

@@ -37,6 +37,8 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
     private val digital = c.clockStyle == "digital"
     private val clock = ui.shadow(ui.text(digitalSize(c), ui.head, Color.parseColor(c.clockColor))).apply { maxLines = 1 }
     private val drawn = if (digital) null else ClockView(ctx, ui, c, drawnSize(c), if (c.layout == "board") 620 else 1080)
+    /** Chữ số rộng nhất – phải khai báo trước init vì tick() đầu tiên đã dùng. */
+    private val wide by lazy { (0..9).maxByOrNull { clock.paint.measureText("$it") }.toString() }
     private val date = ui.shadow(ui.text(40, ui.bold, ink))
     private val lunar = ui.shadow(ui.text(32, ui.body, soft))
     private val weather = LinearLayout(ctx).apply { gravity = Gravity.CENTER_VERTICAL }
@@ -339,7 +341,6 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
         bg.stop()
     }
 
-    private val wide by lazy { (0..9).maxByOrNull { clock.paint.measureText("$it") }.toString() }
 
     private companion object {
         fun digitalSize(c: Config): Int {

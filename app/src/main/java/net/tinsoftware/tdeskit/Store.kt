@@ -19,6 +19,7 @@ class App : Application() {
         super.onCreate()
         Store.init(this)
         Updater.clean(this)
+        AutoShow.start(this)
     }
 }
 
