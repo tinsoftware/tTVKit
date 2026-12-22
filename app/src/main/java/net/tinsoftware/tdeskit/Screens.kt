@@ -77,6 +77,7 @@ abstract class ServedActivity : Activity() {
 
 /** Xem thử toàn màn hình – sửa trên điện thoại thì TV đổi theo ngay. */
 class PreviewActivity : ServedActivity() {
+    private var tip: Toast? = null
     private var view: SaverView? = null
 
     override fun onCreate(b: Bundle?) {
@@ -92,6 +93,16 @@ class PreviewActivity : ServedActivity() {
     override fun onKeyUp(k: Int, e: android.view.KeyEvent?): Boolean {
         if (k == android.view.KeyEvent.KEYCODE_DPAD_CENTER || k == android.view.KeyEvent.KEYCODE_ENTER ||
             k == android.view.KeyEvent.KEYCODE_MENU) { finish(); return true }
+        // mũi tên trái / phải: chuyển nhanh giữa các bố cục mẫu
+        if (k == android.view.KeyEvent.KEYCODE_DPAD_LEFT || k == android.view.KeyEvent.KEYCODE_DPAD_RIGHT) {
+            val all = Preset.ALL
+            val i = all.indexOfFirst { it.matches(Store.config) }
+            val p = if (k == android.view.KeyEvent.KEYCODE_DPAD_RIGHT) all[(i + 1) % all.size] else all[(if (i < 0) all.size else i + all.size - 1) % all.size]
+            Store.save(p.apply(Store.config))
+            tip?.cancel()
+            tip = Toast.makeText(this, if (java.util.Locale.getDefault().language == "vi") p.vi else p.en, Toast.LENGTH_SHORT).also { it.show() }
+            return true
+        }
         return super.onKeyUp(k, e)
     }
 

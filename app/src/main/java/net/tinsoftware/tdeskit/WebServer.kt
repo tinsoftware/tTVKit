@@ -222,6 +222,9 @@ object WebServer {
                 .put("media", JSONArray(Store.mediaFiles().map {
                     JSONObject().put("name", it.name).put("kind", Store.kind(it.name)).put("size", it.length())
                 }))
+                .put("widgets", JSONArray(Widgets.ALL))
+                .put("cities", JSONArray(Widgets.CITIES.map { JSONObject().put("id", it.id).put("vi", it.vi).put("en", it.en) }))
+                .put("presets", JSONArray(Preset.ALL.map { JSONObject().put("vi", it.vi).put("en", it.en).put("set", it.toJson()) }))
                 .put("free", Store.usable())
                 .put("apps", JSONArray(Apps.list(ctx).map { JSONObject().put("pkg", it.pkg).put("label", it.label) })))
             "PUT /api/config" -> {

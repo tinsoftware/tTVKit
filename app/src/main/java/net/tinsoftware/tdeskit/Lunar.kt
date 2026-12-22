@@ -12,11 +12,11 @@ object Lunar {
 
     private const val TZ = 7.0
     private val CAN = arrayOf("Giáp", "Ất", "Bính", "Đinh", "Mậu", "Kỷ", "Canh", "Tân", "Nhâm", "Quý")
-    private val CHI = arrayOf("Tý", "Sửu", "Dần", "Mão", "Thìn", "Tỵ", "Ngọ", "Mùi", "Thân", "Dậu", "Tuất", "Hợi")
+    val CHI = arrayOf("Tý", "Sửu", "Dần", "Mão", "Thìn", "Tỵ", "Ngọ", "Mùi", "Thân", "Dậu", "Tuất", "Hợi")
 
     private fun fl(x: Double) = floor(x).toInt()
 
-    private fun jd(d: Int, m: Int, y: Int): Int {
+    fun jd(d: Int, m: Int, y: Int): Int {
         val a = (14 - m) / 12
         val yy = y + 4800 - a
         val mm = m + 12 * a - 3
@@ -45,7 +45,9 @@ object Lunar {
         return fl(jd1 + c1 - dt + 0.5 + TZ / 24)
     }
 
-    private fun sunLong(jdn: Int): Int {
+    private fun sunLong(jdn: Int) = sun(jdn, 6)
+
+    private fun sun(jdn: Int, half: Int): Int {
         val t = (jdn - 2451545.5 - TZ / 24) / 36525
         val t2 = t * t
         val dr = PI / 180
@@ -55,7 +57,7 @@ object Lunar {
         dl += (0.019993 - 0.000101 * t) * sin(dr * 2 * m) + 0.000290 * sin(dr * 3 * m)
         var l = (l0 + dl) * dr
         l -= PI * 2 * floor(l / (PI * 2))
-        return fl(l / PI * 6)
+        return fl(l / PI * half)
     }
 
     private fun month11(y: Int): Int {
@@ -76,6 +78,12 @@ object Lunar {
         } while (arc != last && i < 14)
         return i - 1
     }
+
+    fun canChiDay(jd: Int) = CAN[(jd + 9) % 10] + " " + CHI[(jd + 1) % 12]
+    fun canChiMonth(l: Day) = CAN[(l.year * 12 + l.month + 3) % 10] + " " + CHI[(l.month + 1) % 12]
+
+    /** Tiết khí của ngày: 0 = Xuân phân, mỗi tiết 15° kinh độ Mặt Trời, tính ở cuối ngày. */
+    fun term(jd: Int) = sun(jd + 1, 12)
 
     fun of(d: Int, m: Int, y: Int): Day {
         val dn = jd(d, m, y)

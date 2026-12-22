@@ -58,10 +58,11 @@ progress{width:100%;margin-top:10px}
     <button class="p" id="pv" style="width:100%" data-t="preview"></button>
     <p class="hint" data-t="live"></p>
   </section>
+  <section><h2 data-t="presetT"></h2><div class="row" id="presets" style="margin-top:0"></div><p class="hint" data-t="presetHint"></p></section>
   <section><h2 data-t="brand"></h2>
     <label class="f" for="company" data-t="company"></label><input id="company" maxlength="80">
     <label class="f" for="slogan" data-t="slogan"></label><input id="slogan" maxlength="160">
-    <div class="g"><div><label class="f" for="layout" data-t="layout"></label><select id="layout"><option value="corner" data-t="l_corner"></option><option value="center" data-t="l_center"></option><option value="float" data-t="l_float"></option></select></div>
+    <div class="g"><div><label class="f" for="layout" data-t="layout"></label><select id="layout"><option value="corner" data-t="l_corner"></option><option value="center" data-t="l_center"></option><option value="board" data-t="l_board"></option><option value="float" data-t="l_float"></option></select></div>
     <div><label class="f" for="accent" data-t="accent"></label><input type="color" id="accent"></div></div>
     <div id="logoBox"><img id="logo" alt="Logo"></div>
     <div class="row"><button id="lgPick" data-t="logoPick"></button><button id="lgDel" class="x" data-t="del"></button><input type="file" id="lgFile" accept="image/*,.svg" hidden></div>
@@ -93,9 +94,16 @@ progress{width:100%;margin-top:10px}
       <p class="hint" data-t="wHint"></p></div>
     <label class="f" for="slang" data-t="slang"></label><select id="slang"><option value="vi">Tiếng Việt</option><option value="en">English</option></select>
   </section>
+  <section id="wSec"><h2 data-t="widgets"></h2><p class="hint" data-t="widHint"></p><div class="g w" id="wids"></div>
+    <div data-w="welcome"><label class="f" for="welcome" data-t="welcomeL"></label><input id="welcome" maxlength="120"></div>
+    <div data-w="quote"><label class="f" for="quotes" data-t="quotesL"></label><textarea id="quotes" rows="4" maxlength="3000"></textarea></div>
+    <div data-w="month week countdown upcoming"><label class="f" for="dates" data-t="datesL"></label><textarea id="dates" rows="4" maxlength="3000" placeholder="24/12/2026 Khai trương&#10;15/8 âm Giỗ ông"></textarea><p class="hint" data-t="datesHint"></p></div>
+    <div data-w="world"><label class="f" for="world1" data-t="worldL"></label><div class="g"><select id="world1" class="wc" style="margin-bottom:8px"></select><select id="world2" class="wc" style="margin-bottom:8px"></select><select id="world3" class="wc" style="margin-bottom:8px"></select><select id="world4" class="wc" style="margin-bottom:8px"></select></div></div>
+  </section>
   <section><h2 data-t="notices"></h2><p class="hint" data-t="nHint"></p>
     <div id="notices"></div>
     <div class="row"><button id="nAdd" data-t="nAdd"></button></div>
+    <label class="c"><input type="checkbox" id="ticker"><span data-t="ticker"></span></label>
     <label class="f" for="noticeSec" data-t="noticeSec"></label><input type="number" id="noticeSec" min="4" max="120">
   </section>
   <section><h2 data-t="qrT"></h2>
@@ -115,7 +123,7 @@ progress{width:100%;margin-top:10px}
 <script>
 "use strict";
 const T={vi:{login:"Nhập mã PIN trên TV",pin:"Mã PIN (6 số)",enter:"Vào tùy chỉnh",badpin:"Mã PIN chưa đúng. Xem lại mã trên TV.",preview:"Xem thử trên TV",live:"Đang xem thử thì sửa gì ở đây, TV đổi theo ngay.",
-brand:"Thương hiệu",company:"Tên hiển thị",slogan:"Khẩu hiệu",layout:"Bố cục",l_corner:"Logo ở góc",l_center:"Logo ở giữa",l_float:"Đổi chỗ liên tục (TV OLED)",accent:"Màu nhấn",logoPick:"Chọn logo",del:"Xóa",logoHint:"PNG hoặc SVG nền trong suốt là đẹp nhất. Nên dùng bản logo cho nền tối.",
+brand:"Thương hiệu",company:"Tên hiển thị",slogan:"Khẩu hiệu",layout:"Bố cục",l_corner:"Logo ở góc",l_center:"Logo ở giữa",l_float:"Đổi chỗ liên tục (TV OLED)",l_board:"Bảng tin ba cột",presetT:"Bố cục mẫu",presetHint:"Chỉ đổi cách bày và widget. Logo, chữ, màu, ảnh giữ nguyên. Đang xem trên TV thì bấm trái / phải trên remote cũng chuyển được.",widgets:"Widget",widHint:"Hiện theo thứ tự bạn bật. Cột hết chỗ thì widget bật sau không hiện. Bố cục đổi chỗ liên tục không có widget.",w_welcome:"Lời chào khách",w_month:"Lịch tháng",w_week:"Lịch tuần",w_almanac:"Lịch vạn niên",w_countdown:"Đếm ngược",w_upcoming:"Ngày lễ, ngày riêng sắp tới",w_quote:"Trích dẫn",w_world:"Giờ thế giới",welcomeL:"Lời chào (tên khách, đoàn khách)",quotesL:"Trích dẫn, mỗi dòng một câu (thêm — Tác giả ở cuối)",datesL:"Ngày riêng, mỗi dòng một ngày",datesHint:"Có năm: đếm ngược tới ngày đó. Không có năm: lặp hằng năm. Thêm chữ âm sau ngày nếu là âm lịch.",worldL:"Thành phố",none:"Không",ticker:"Chữ chạy",accent:"Màu nhấn",logoPick:"Chọn logo",del:"Xóa",logoHint:"PNG hoặc SVG nền trong suốt là đẹp nhất. Nên dùng bản logo cho nền tối.",
 bg:"Nền",bgMode:"Kiểu nền",b_grad:"Chuyển màu",b_media:"Ảnh và video",color1:"Màu 1",color2:"Màu 2",slideSec:"Mỗi ảnh (giây)",dim:"Làm tối",motion:"Phóng ảnh chậm",shuffle:"Trộn thứ tự",mediaPick:"Thêm ảnh, video",mediaHint:"Ảnh tự thu về cỡ 4K. Video nên là MP4 H.264, luôn tắt tiếng. Chỉ dùng nội dung bạn sở hữu hoặc được phép dùng.",free:"TV còn trống",
 info:"Giờ, lịch, thời tiết",clock:"Đồng hồ",clock24:"Kiểu 24 giờ",date:"Ngày dương lịch",lunar:"Ngày âm lịch",weather:"Thời tiết",city:"Địa điểm",other:"Nơi khác…",place:"Tên hiển thị",lat:"Vĩ độ",lon:"Kinh độ",wHint:"Dữ liệu: MET Norway (CC BY 4.0). Chỉ tọa độ trên được gửi đi.",slang:"Ngôn ngữ trên màn hình chờ",
 notices:"Thông báo",nHint:"Các dòng đang trong khung giờ sẽ lần lượt hiện. Bỏ trống giờ là hiện cả ngày. Bố cục đổi chỗ liên tục không hiện thông báo.",nAdd:"Thêm thông báo",nText:"Nội dung",from:"Từ",to:"Đến",days:"Ngày",d_all:"Mọi ngày",d_work:"Thứ Hai – Thứ Sáu",d_weekend:"Cuối tuần",noticeSec:"Mỗi thông báo (giây)",
@@ -124,7 +132,7 @@ home:"Màn hình chính",homeHint:"Chọn app hiện trên màn hình chính tTV
 multi:"Nhiều TV",multiHint:"Hồ sơ gồm toàn bộ tùy chỉnh, logo, ảnh, video và cả mật khẩu Wi-Fi khách.",exp:"Tải hồ sơ về",imp:"Nhập hồ sơ",impAsk:"Thay toàn bộ tùy chỉnh trên TV này bằng hồ sơ vừa chọn?",sync:"Tự đồng bộ từ địa chỉ",syncHint:"Đặt tệp hồ sơ .zip lên một địa chỉ https. TV kiểm tra mỗi 30 phút khi màn hình chờ đang chạy. Bản tải về sẽ thay các tùy chỉnh sửa tại đây.",syncNow:"Đồng bộ ngay",
 saved:"Đã lưu trên TV",saving:"Đang lưu…",up1:"Đang gửi",err:"Có lỗi: ",lost:"Không thấy TV. Mở lại tDesKit trên TV.",synced:"Đã nhập bản mới",e_disk:"TV hết chỗ trống",e_type:"Không hỗ trợ loại tệp này",e_big:"Tệp quá lớn",e_zip:"Hồ sơ hỏng hoặc không phải của tTVKit. Tùy chỉnh trên TV vẫn giữ nguyên."},
 en:{login:"Enter the PIN shown on the TV",pin:"PIN (6 digits)",enter:"Customize",badpin:"That PIN is not right. Check the TV.",preview:"Preview on TV",live:"While previewing, the TV updates as you edit here.",
-brand:"Brand",company:"Display name",slogan:"Slogan",layout:"Layout",l_corner:"Logo in the corner",l_center:"Logo in the center",l_float:"Moving (OLED TVs)",accent:"Accent color",logoPick:"Choose logo",del:"Remove",logoHint:"A transparent PNG or SVG looks best. Use the version made for dark backgrounds.",
+brand:"Brand",company:"Display name",slogan:"Slogan",layout:"Layout",l_corner:"Logo in the corner",l_center:"Logo in the center",l_float:"Moving (OLED TVs)",l_board:"Three-column board",presetT:"Ready-made layouts",presetHint:"Only the arrangement and widgets change. Your logo, text, colors and photos stay. While previewing on the TV, left / right on the remote also switches.",widgets:"Widgets",widHint:"Shown in the order you turn them on. When the column is full, later ones are left out. The moving layout has no widgets.",w_welcome:"Guest welcome",w_month:"Month calendar",w_week:"Week calendar",w_almanac:"Lunar almanac",w_countdown:"Countdown",w_upcoming:"Holidays and own dates",w_quote:"Quotes",w_world:"World clock",welcomeL:"Welcome text (guest or group name)",quotesL:"Quotes, one per line (add — Author at the end)",datesL:"Own dates, one per line (day/month)",datesHint:"With a year: counts down to that day. Without: repeats every year. Add âm after the date for a lunar date.",worldL:"Cities",none:"None",ticker:"Scrolling text",accent:"Accent color",logoPick:"Choose logo",del:"Remove",logoHint:"A transparent PNG or SVG looks best. Use the version made for dark backgrounds.",
 bg:"Background",bgMode:"Type",b_grad:"Gradient",b_media:"Photos and videos",color1:"Color 1",color2:"Color 2",slideSec:"Seconds per photo",dim:"Darken",motion:"Slow zoom",shuffle:"Shuffle",mediaPick:"Add photos, videos",mediaHint:"Photos are resized to 4K. Videos should be H.264 MP4 and always play muted. Only use content you own or may use.",free:"Free on TV:",
 info:"Time, date, weather",clock:"Clock",clock24:"24-hour clock",date:"Date",lunar:"Vietnamese lunar date",weather:"Weather",city:"Location",other:"Other…",place:"Display name",lat:"Latitude",lon:"Longitude",wHint:"Data: MET Norway (CC BY 4.0). Only these coordinates are sent.",slang:"Screensaver language",
 notices:"Notices",nHint:"Notices inside their time window take turns. Leave times empty to show all day. The moving layout does not show notices.",nAdd:"Add notice",nText:"Text",from:"From",to:"To",days:"Days",d_all:"Every day",d_work:"Monday – Friday",d_weekend:"Weekend",noticeSec:"Seconds per notice",
@@ -137,7 +145,7 @@ const $=i=>document.getElementById(i);
 const store=(k,v)=>{try{if(v===undefined)return sessionStorage.getItem(k);sessionStorage.setItem(k,v)}catch(e){return null}};
 let L=(navigator.language||"vi").startsWith("vi")?"vi":"en",tok=store("t"),S=null,timer=0;
 const t=k=>T[L][k];
-const TEXT=["company","slogan","ssid","wifiPass","qrLink","qrLabel","place","syncUrl"],SEL=["layout","bgMode","qr","accent","color1","color2"],NUM=["slideSec","dim","noticeSec","lat","lon"],CHK=["motion","shuffle","clock","clock24","date","lunar","weather"];
+const TEXT=["company","slogan","ssid","wifiPass","qrLink","qrLabel","place","syncUrl","welcome","quotes","dates"],SEL=["world1","world2","world3","world4","layout","bgMode","qr","accent","color1","color2"],NUM=["slideSec","dim","noticeSec","lat","lon"],CHK=["ticker","motion","shuffle","clock","clock24","date","lunar","weather"];
 function words(){document.documentElement.lang=L;document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));$("lang").textContent=L==="vi"?"EN":"VI"}
 function say(m,bad){$("st").textContent=m;$("st").style.color=bad?"#FCA5A5":""}
 function el(tag,p,...c){const e=Object.assign(document.createElement(tag),p);e.append(...c);return e}
@@ -154,12 +162,19 @@ async function enter(pin){
   tok=(await r.json()).token;store("t",tok);$("le").textContent="";load()}
 async function load(){S=await api("GET","/api/state");$("login").hidden=true;$("app").hidden=false;fill()}
 function fill(){
-  const c=S.config;
+  const c=S.config,nm=x=>L==="vi"?x.vi:x.en;
+  document.querySelectorAll(".wc").forEach(e=>e.replaceChildren(el("option",{value:"",textContent:t("none")}),...S.cities.map(x=>el("option",{value:x.id,textContent:nm(x)}))));
+  $("presets").replaceChildren(...S.presets.map(p=>el("button",{type:"button",textContent:nm(p),onclick:()=>{Object.assign(c,p.set);fill();say(t("saving"));clearTimeout(timer);flush().catch(()=>{})}})));
+  marks();
+  $("wids").replaceChildren(...S.widgets.map(k=>el("label",{className:"c"},el("input",{type:"checkbox",checked:c.widgets.includes(k),onchange:e=>{
+    c.widgets=c.widgets.filter(x=>x!==k);if(e.target.checked)c.widgets.push(k);show();save()}}),t("w_"+k))));
   [...TEXT,...SEL,...NUM].forEach(k=>$(k).value=c[k]);CHK.forEach(k=>$(k).checked=c[k]);$("slang").value=c.lang;
   const i=CITIES.findIndex(x=>x[1]===c.lat&&x[2]===c.lon);
   $("city").replaceChildren(...CITIES.map((x,n)=>el("option",{value:n,textContent:x[0]})),el("option",{value:"x",textContent:t("other")}));
   $("city").value=i<0?"x":i;notices();apps();files();show()}
+function marks(){[...$("presets").children].forEach((b,i)=>b.classList.toggle("p",Object.entries(S.presets[i].set).every(([k,v])=>JSON.stringify(v)===JSON.stringify(S.config[k]))))}
 function show(){
+  document.querySelectorAll("[data-w]").forEach(e=>e.hidden=!e.dataset.w.split(" ").some(k=>S.config.widgets.includes(k)));
   $("mediaBox").hidden=$("bgMode").value!=="media";$("wBox").hidden=!$("weather").checked;$("cBox").hidden=$("city").value!=="x";
   $("qWifi").hidden=$("qr").value!=="wifi";$("qLink").hidden=$("qr").value!=="link";$("qLab").hidden=$("qr").value==="none";$("dimV").textContent=$("dim").value+"%"}
 function files(){
@@ -191,7 +206,7 @@ function save(){say(t("saving"));clearTimeout(timer);timer=setTimeout(flush,600)
 async function flush(){
   const c=S.config;TEXT.forEach(k=>c[k]=$(k).value);SEL.forEach(k=>c[k]=$(k).value);
   NUM.forEach(k=>{const v=parseFloat($(k).value);if(!isNaN(v))c[k]=v});CHK.forEach(k=>c[k]=$(k).checked);c.lang=$("slang").value;
-  await api("PUT","/api/config",JSON.stringify(c));say(t("saved"))}
+  await api("PUT","/api/config",JSON.stringify(c));marks();say(t("saved"))}
 function put(url,blob,on){return new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open("PUT",url);x.setRequestHeader("X-Token",tok);
   x.upload.onprogress=e=>e.lengthComputable&&on&&on(e.loaded/e.total);x.onload=()=>x.status===200?ok():no(new Error(({507:t("e_disk"),415:t("e_type"),413:t("e_big"),422:t("e_zip")})[x.status]||x.responseText));x.onerror=()=>no(new Error(t("lost")));x.send(blob)})}
 // Thu ảnh ngay trên điện thoại (cả HEIC, SVG mà trình duyệt mở được) rồi mới gửi

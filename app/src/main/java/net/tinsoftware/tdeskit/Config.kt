@@ -37,6 +37,8 @@ data class Config(
     val weather: Boolean, val place: String, val lat: Double, val lon: Double,
     val notices: List<Notice>, val noticeSec: Int,
     val qr: String, val qrLabel: String, val qrLink: String, val ssid: String, val wifiPass: String,
+    val widgets: List<String>, val welcome: String, val quotes: String, val dates: String,
+    val world1: String, val world2: String, val world3: String, val world4: String, val ticker: Boolean,
     val homeApps: List<String>, val syncUrl: String,
 ) {
     /** Nội dung mã QR trên màn hình chờ; null = không hiện. */
@@ -61,6 +63,8 @@ data class Config(
         }))
         .put("noticeSec", noticeSec)
         .put("qr", qr).put("qrLabel", qrLabel).put("qrLink", qrLink).put("ssid", ssid).put("wifiPass", wifiPass)
+        .put("widgets", JSONArray(widgets)).put("welcome", welcome).put("quotes", quotes).put("dates", dates)
+        .put("world1", world1).put("world2", world2).put("world3", world3).put("world4", world4).put("ticker", ticker)
         .put("homeApps", JSONArray(homeApps)).put("syncUrl", syncUrl)
 
     companion object {
@@ -81,11 +85,16 @@ data class Config(
                     notices += Notice(o.optString("text").trim().take(300), o.optString("from").take(5), o.optString("to").take(5), days)
                 }
             }
+            val wid = ArrayList<String>()
+            j.optJSONArray("widgets")?.let { a -> for (i in 0 until minOf(a.length(), 20)) a.optString(i).let { if (it in Widgets.ALL && it !in wid) wid += it } }
+            val world = Array(4) { k -> j.optString("world${k + 1}", if (k == 0 && !j.has("world1")) "tokyo" else if (k == 1 && !j.has("world2")) "london" else if (k == 2 && !j.has("world3")) "newyork" else "")
+                .let { id -> if (Widgets.CITIES.any { it.id == id }) id else "" } }
+            fun text(k: String) = str(k, 3000).replace("\r", "")
             val apps = ArrayList<String>()
             j.optJSONArray("homeApps")?.let { a -> for (i in 0 until minOf(a.length(), 200)) apps += a.optString(i).take(200) }
             return Config(
                 company = str("company", 80), slogan = str("slogan", 160), accent = hex("accent", "#3D9BFF"),
-                layout = pick("layout", "corner", "center", "float"),
+                layout = pick("layout", "corner", "center", "board", "float"),
                 bgMode = pick("bgMode", "gradient", "media"),
                 color1 = hex("color1", "#0F172A"), color2 = hex("color2", "#1D4ED8"),
                 slideSec = num("slideSec", 12.0, 5.0, 600.0).toInt(),
@@ -99,6 +108,8 @@ data class Config(
                 notices = notices, noticeSec = num("noticeSec", 10.0, 4.0, 120.0).toInt(),
                 qr = pick("qr", "none", "link", "wifi"), qrLabel = str("qrLabel", 60),
                 qrLink = str("qrLink", 500), ssid = str("ssid", 64), wifiPass = j.optString("wifiPass").take(64),
+                widgets = wid, welcome = str("welcome", 120), quotes = text("quotes"), dates = text("dates"),
+                world1 = world[0], world2 = world[1], world3 = world[2], world4 = world[3], ticker = j.optBoolean("ticker", false),
                 homeApps = apps,
                 syncUrl = str("syncUrl", 500).let { if (it.startsWith("https://")) it else "" },
             )
