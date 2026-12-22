@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dream_name">tTVKit – Branded screensaver</string>
+    <string name="tagline">A screensaver and home screen with your own brand</string>
+    <string name="scan">Scan with your phone to customize</string>
+    <string name="scan_or">or open on a computer on the same network:</string>
+    <string name="pin">PIN</string>
+    <string name="no_net">The TV is offline. Connect Wi-Fi or a network cable, then reopen the app.</string>
+    <string name="preview">Preview screensaver</string>
+    <string name="set_dream">Set as screensaver</string>
+    <string name="restore_dream">Restore previous screensaver</string>
+    <string name="open_home">Open tTVKit home screen</string>
+    <string name="use_home">Use as home screen</string>
+    <string name="stop_home">Stop using as home screen</string>
+    <string name="dream_on">Screensaver: tTVKit is in use</string>
+    <string name="dream_off">Screensaver: tTVKit is not in use</string>
+    <string name="need_adb">This TV has not allowed the app to set the screensaver yet. On a computer, run cai-dat.bat, or run this command:</string>
+    <string name="done">Done</string>
+    <string name="failed">Could not complete: %1$s</string>
+    <string name="home_hint">Press Home on the remote and choose tTVKit. If the TV does not ask, its maker has blocked changing the home screen.</string>
+    <string name="tv_settings">TV settings</string>
+    <string name="customize">Customize</string>
+</resources>

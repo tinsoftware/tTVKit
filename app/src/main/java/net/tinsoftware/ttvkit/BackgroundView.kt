@@ -1,0 +1,177 @@
+package net.tinsoftware.ttvkit
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Color
+import android.graphics.Matrix
+import android.graphics.SurfaceTexture
+import android.graphics.drawable.GradientDrawable
+import android.media.MediaPlayer
+import android.os.Handler
+import android.os.Looper
+import android.view.Surface
+import android.view.TextureView
+import android.view.View
+import android.view.animation.LinearInterpolator
+import android.widget.FrameLayout
+import android.widget.ImageView
+import java.io.File
+import java.util.concurrent.Executors
+import kotlin.math.max
+
+/** Nền chuyển màu hoặc trình chiếu ảnh / video (video luôn tắt tiếng). */
+@SuppressLint("ViewConstructor")
+class BackgroundView(ctx: Context, private val c: Config, files: List<File>) : FrameLayout(ctx) {
+    private val main = Handler(Looper.getMainLooper())
+    private val pool = Executors.newSingleThreadExecutor()
+    private val ui = Ui(ctx)
+    private var list = if (c.shuffle) files.shuffled() else files
+    private var index = -1
+    private var fails = 0
+    private var current: View? = null
+    private var player: MediaPlayer? = null
+    private var surface: SurfaceTexture? = null
+    private var alive = true
+
+    init {
+        background = GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(Color.parseColor(c.color1), Color.parseColor(c.color2)),
+        )
+        if (c.bgMode != "media") list = emptyList()
+        val dim = View(ctx)
+        if (list.isNotEmpty()) {
+            // lớp phủ tối để chữ luôn đọc được trên ảnh sáng: đều cả khung + đậm hơn ở mép trên / dưới
+            val a = c.dim * 255 / 100
+            val edge = (a + 90).coerceAtMost(225) shl 24
+            dim.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(edge, a shl 24, edge))
+        }
+        addView(dim, LayoutParams(-1, -1))
+        if (list.isNotEmpty()) next()
+    }
+
+    private fun next() {
+        if (!alive || list.isEmpty()) return
+        if (fails >= list.size) return
+        index = (index + 1) % list.size
+        val f = list[index]
+        if (Store.kind(f.name) == "video") video(f) else image(f)
+    }
+
+    private fun failed() {
+        fails++
+        main.postDelayed(::next, 300)
+    }
+
+    private fun image(f: File) {
+        pool.execute {
+            val bmp = Ui.decode(f, ui.width, ui.height)
+            main.post {
+                if (!alive) return@post
+                if (bmp == null) return@post failed()
+                fails = 0
+                val v = ImageView(context).apply {
+                    scaleType = ImageView.ScaleType.CENTER_CROP
+                    setImageBitmap(bmp)
+                }
+                show(v)
+                if (c.motion) {
+                    v.animate().scaleX(1.09f).scaleY(1.09f).setInterpolator(LinearInterpolator())
+                        .setDuration(c.slideSec * 1000L + FADE).start()
+                }
+                if (list.size > 1) main.postDelayed(::next, c.slideSec * 1000L)
+            }
+        }
+    }
+
+    private fun video(f: File) {
+        val tv = TextureView(context)
+        var done = false
+        fun finish(ok: Boolean) {
+            if (done || !alive) return
+            done = true
+            if (ok) next() else failed()
+        }
+        tv.surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+            override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) {
+                release()
+                val mp = MediaPlayer()
+                player = mp
+                surface = st
+                try {
+                    mp.setDataSource(f.path)
+                    mp.setSurface(Surface(st))
+                    mp.setVolume(0f, 0f)
+                    mp.isLooping = list.size == 1
+                    mp.setOnVideoSizeChangedListener { _, vw, vh -> crop(tv, vw, vh) }
+                    mp.setOnPreparedListener {
+                        fails = 0
+                        it.start()
+                        fadeOthers(tv)
+                    }
+                    mp.setOnCompletionListener { finish(true) }
+                    mp.setOnErrorListener { _, _, _ -> finish(false); true }
+                    mp.prepareAsync()
+                } catch (e: Exception) {
+                    finish(false)
+                }
+            }
+
+            override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) {}
+            override fun onSurfaceTextureUpdated(st: SurfaceTexture) {}
+            override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
+                release(st)
+                return false   // tự giải phóng sau khi trình phát đã đóng
+            }
+        }
+        // TextureView chỉ có khung hình khi đã gắn vào cây; để trong suốt tới lúc phát được
+        tv.alpha = 0f
+        addView(tv, childCount - 1, LayoutParams(-1, -1))
+    }
+
+    private fun crop(v: TextureView, vw: Int, vh: Int) {
+        if (vw <= 0 || vh <= 0 || v.width <= 0) return
+        val s = max(v.width / vw.toFloat(), v.height / vh.toFloat())
+        v.setTransform(Matrix().apply {
+            setScale(vw * s / v.width, vh * s / v.height, v.width / 2f, v.height / 2f)
+        })
+    }
+
+    private fun show(v: View) {
+        v.alpha = 0f
+        addView(v, childCount - 1, LayoutParams(-1, -1))
+        fadeOthers(v)
+    }
+
+    private fun fadeOthers(v: View) {
+        val old = current
+        current = v
+        v.animate().alpha(1f).setDuration(FADE).withEndAction { old?.let { removeView(it) } }.start()
+    }
+
+    /** Đóng trình phát có thể mất vài giây trên TV yếu – làm ở luồng nền để không khựng giao diện. */
+    private fun release(st: SurfaceTexture? = null) {
+        val mp = if (st == null || st === surface) player.also { player = null } else null
+        mp?.setOnCompletionListener(null)
+        mp?.setOnErrorListener(null)
+        mp?.setOnPreparedListener(null)
+        if (mp == null && st == null) return
+        closer.execute {
+            runCatching { mp?.release() }
+            runCatching { st?.release() }
+        }
+    }
+
+    fun stop() {
+        alive = false
+        main.removeCallbacksAndMessages(null)
+        for (i in 0 until childCount) getChildAt(i).animate().cancel()
+        release()
+        pool.shutdownNow()
+    }
+
+    private companion object {
+        const val FADE = 1200L
+        val closer = Executors.newSingleThreadExecutor { r -> Thread(r, "tTVKit-close").apply { isDaemon = true } }
+    }
+}

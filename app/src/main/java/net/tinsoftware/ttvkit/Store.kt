@@ -1,0 +1,149 @@
+package net.tinsoftware.ttvkit
+
+import android.app.Application
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import org.json.JSONObject
+import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
+import java.util.UUID
+import java.util.concurrent.CopyOnWriteArraySet
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
+
+class App : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        Store.init(this)
+    }
+}
+
+/** Nơi giữ cấu hình, logo, ảnh / video nền (bộ nhớ riêng của app). Đổi gì thì báo màn hình đang mở vẽ lại. */
+object Store {
+    private lateinit var dir: File
+    private val main by lazy { Handler(Looper.getMainLooper()) }
+    private val listeners = CopyOnWriteArraySet<() -> Unit>()
+
+    @Volatile
+    lateinit var config: Config
+        private set
+
+    val media get() = File(dir, "media")
+    val logo get() = File(dir, "logo.png")
+
+    fun init(ctx: Context) {
+        dir = File(ctx.filesDir, "brand").apply { mkdirs() }
+        media.mkdirs()
+        dir.listFiles { f -> f.name.startsWith("tmp-") }?.forEach { it.deleteRecursively() }
+        config = Config.from(runCatching { JSONObject(File(dir, "config.json").readText()) }.getOrDefault(JSONObject()))
+    }
+
+    @Synchronized
+    fun save(c: Config) {
+        val tmp = tmpFile()
+        tmp.writeText(c.toJson().toString(1))
+        move(tmp, File(dir, "config.json"))
+        config = c
+        changed()
+    }
+
+    fun listen(l: () -> Unit) { listeners += l }
+    fun unlisten(l: () -> Unit) { listeners -= l }
+    fun changed() { main.post { listeners.forEach { it() } } }
+
+    fun mediaFiles(): List<File> =
+        media.listFiles { f -> kind(f.name) != null }?.sortedBy { it.name.lowercase() } ?: emptyList()
+
+    fun kind(name: String): String? = when (name.substringAfterLast('.', "").lowercase()) {
+        "jpg", "jpeg", "png", "webp" -> "image"
+        "mp4", "webm", "mkv", "mov", "m4v" -> "video"
+        else -> null
+    }
+
+    /** Tên tệp an toàn (không đường dẫn, không ký tự lạ); null nếu không phải ảnh / video. */
+    fun safeName(name: String): String? {
+        val base = name.substringAfterLast('/').substringAfterLast('\\')
+        val clean = base.replace(Regex("[^\\p{L}\\p{N}._ -]"), "_").trimStart('.', ' ').takeLast(100)
+        return if (kind(clean) == null || clean.substringBeforeLast('.').isBlank()) null else clean
+    }
+
+    fun tmpFile() = File(dir, "tmp-" + UUID.randomUUID())
+
+    fun move(from: File, to: File) {
+        if (!from.renameTo(to)) {
+            to.delete()
+            check(from.renameTo(to)) { "rename" }
+        }
+    }
+
+    fun usable() = dir.usableSpace
+
+    /** Hồ sơ .zip: config.json + logo.png + media/. Không kèm địa chỉ đồng bộ của riêng TV này. */
+    fun export(out: OutputStream) {
+        val z = ZipOutputStream(out)
+        z.setLevel(1)
+        z.putNextEntry(ZipEntry("config.json"))
+        z.write(config.toJson().apply { remove("syncUrl") }.toString(1).toByteArray())
+        z.closeEntry()
+        fun add(f: File, name: String) {
+            z.putNextEntry(ZipEntry(name))
+            f.inputStream().use { it.copyTo(z) }
+            z.closeEntry()
+        }
+        if (logo.exists()) add(logo, "logo.png")
+        mediaFiles().forEach { add(it, "media/" + it.name) }
+        z.finish()
+    }
+
+    /** Nhập hồ sơ: giải nén đủ vào thư mục tạm rồi mới thay – hồ sơ hỏng thì giữ nguyên bản đang dùng. */
+    @Synchronized
+    fun import(input: InputStream) {
+        val tmp = tmpFile().apply { mkdirs() }
+        try {
+            val tm = File(tmp, "media").apply { mkdirs() }
+            var cfg: JSONObject? = null
+            var total = 0L
+            fun copy(zin: InputStream, to: File) = to.outputStream().use { o ->
+                val buf = ByteArray(65536)
+                while (true) {
+                    val n = zin.read(buf)
+                    if (n < 0) break
+                    total += n
+                    require(total <= MAX_PROFILE && usable() > MIN_FREE) { "too large" }
+                    o.write(buf, 0, n)
+                }
+            }
+            ZipInputStream(input).use { z ->
+                while (true) {
+                    val e = z.nextEntry ?: break
+                    if (e.isDirectory) continue
+                    when {
+                        e.name == "config.json" -> {
+                            val f = File(tmp, "c")
+                            copy(z, f)
+                            require(f.length() < 1_000_000) { "config" }
+                            cfg = JSONObject(f.readText())
+                        }
+                        e.name == "logo.png" -> copy(z, File(tmp, "logo.png"))
+                        e.name.startsWith("media/") -> safeName(e.name)?.let { copy(z, File(tm, it)) }
+                    }
+                }
+            }
+            val c = requireNotNull(cfg) { "config.json" }
+            c.put("syncUrl", config.syncUrl)
+            logo.delete()
+            File(tmp, "logo.png").let { if (it.exists()) move(it, logo) }
+            media.deleteRecursively()
+            move(tm, media)
+            save(Config.from(c))
+        } finally {
+            tmp.deleteRecursively()
+        }
+    }
+
+    const val MAX_PROFILE = 2_000_000_000L
+    const val MIN_FREE = 200_000_000L
+}

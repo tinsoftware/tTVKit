@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">tTVKit</string>
+    <string name="dream_name">tTVKit – Màn hình chờ thương hiệu</string>
+    <string name="tagline">Màn hình chờ và màn hình chính mang thương hiệu của bạn</string>
+    <string name="scan">Quét mã bằng điện thoại để tùy chỉnh</string>
+    <string name="scan_or">hoặc mở trên máy tính cùng mạng:</string>
+    <string name="pin">Mã PIN</string>
+    <string name="no_net">TV chưa nối mạng. Nối Wi-Fi hoặc dây mạng rồi mở lại.</string>
+    <string name="preview">Xem thử màn hình chờ</string>
+    <string name="set_dream">Đặt làm màn hình chờ</string>
+    <string name="restore_dream">Khôi phục màn hình chờ cũ</string>
+    <string name="open_home">Mở màn hình chính tTVKit</string>
+    <string name="use_home">Dùng làm màn hình chính</string>
+    <string name="stop_home">Thôi dùng làm màn hình chính</string>
+    <string name="dream_on">Màn hình chờ: đang dùng tTVKit</string>
+    <string name="dream_off">Màn hình chờ: chưa dùng tTVKit</string>
+    <string name="need_adb">TV này chưa cho app đặt màn hình chờ. Trên máy tính, chạy tệp cai-dat.bat, hoặc chạy lệnh:</string>
+    <string name="done">Đã xong</string>
+    <string name="failed">Không thực hiện được: %1$s</string>
+    <string name="home_hint">Bấm nút Home trên remote rồi chọn tTVKit. Nếu TV không hỏi, hãng đã chặn đổi màn hình chính.</string>
+    <string name="tv_settings">Cài đặt TV</string>
+    <string name="customize">Tùy chỉnh</string>
+</resources>

@@ -1,0 +1,282 @@
+package net.tinsoftware.ttvkit
+
+import android.content.Context
+import android.content.Intent
+import android.graphics.BitmapFactory
+import android.util.Log
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.BufferedInputStream
+import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
+import java.net.Inet4Address
+import java.net.InetAddress
+import java.net.NetworkInterface
+import java.net.ServerSocket
+import java.net.Socket
+import java.net.URLDecoder
+import java.security.SecureRandom
+import java.util.concurrent.SynchronousQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
+
+/**
+ * Trang tùy chỉnh trong mạng nội bộ. Chỉ chạy khi app đang mở trên TV (không chạy ngầm, không chạy lúc hiện màn hình chờ),
+ * chỉ nhận máy cùng mạng, phải có mã PIN đang hiện trên TV; sai 5 lần thì đổi mã.
+ */
+object WebServer {
+    private const val PORT = 8765
+    private const val MAX_MEDIA = 1_000_000_000L
+    private val rnd = SecureRandom()
+    private var users = 0
+    private var socket: ServerSocket? = null
+    private var app: Context? = null
+    private var wrong = 0
+
+    @Volatile
+    var pin = newPin()
+        private set
+
+    private val token = newToken()
+
+    private fun newPin() = String.format(java.util.Locale.US, "%06d", rnd.nextInt(1_000_000))
+    private fun newToken() = ByteArray(24).also(rnd::nextBytes).joinToString("") { "%02x".format(it) }
+
+    @Synchronized
+    fun acquire(ctx: Context) {
+        app = ctx
+        if (users++ > 0) return
+        val s = runCatching { ServerSocket(PORT) }.getOrElse { runCatching { ServerSocket(0) }.getOrNull() } ?: return
+        socket = s
+        val pool = ThreadPoolExecutor(0, 16, 20, TimeUnit.SECONDS, SynchronousQueue())
+        Thread({
+            while (!s.isClosed) {
+                val c = runCatching { s.accept() }.getOrNull() ?: continue
+                runCatching { pool.execute { c.use(::serve) } }.onFailure { runCatching { c.close() } }
+            }
+            pool.shutdown()
+        }, "tTVKit-web").apply { isDaemon = true }.start()
+    }
+
+    @Synchronized
+    fun release() {
+        if (--users > 0) return
+        users = 0
+        runCatching { socket?.close() }
+        socket = null
+    }
+
+    fun url(): String? {
+        val port = socket?.localPort ?: return null
+        val ip = runCatching {
+            NetworkInterface.getNetworkInterfaces().toList()
+                .filter { it.isUp && !it.isLoopback }
+                .sortedBy { if (it.name.startsWith("eth")) 0 else if (it.name.startsWith("wlan")) 1 else 2 }
+                .flatMap { it.inetAddresses.toList() }
+                .firstOrNull { it is Inet4Address && it.isSiteLocalAddress }
+        }.getOrNull() ?: return null
+        return "http://${ip.hostAddress}:$port"
+    }
+
+    private fun local(a: InetAddress) = a.isSiteLocalAddress || a.isLoopbackAddress || a.isLinkLocalAddress
+
+    private class Req(val method: String, val path: String, val query: Map<String, String>, val head: Map<String, String>, val body: InputStream, val len: Long) {
+        fun drain() {
+            val b = ByteArray(65536)
+            while (body.read(b) >= 0) Unit
+        }
+
+        fun json(): JSONObject {
+            if (len > 1_000_000) throw Http(413, "too large")
+            return JSONObject(body.readBytes().toString(Charsets.UTF_8))
+        }
+    }
+
+    private class Http(val code: Int, msg: String) : Exception(msg)
+
+    /** Chỉ đọc đúng Content-Length byte. */
+    private class Limited(private val i: InputStream, private var left: Long) : InputStream() {
+        override fun read(): Int = if (left <= 0) -1 else i.read().also { if (it >= 0) left-- else throw java.io.EOFException() }
+        override fun read(b: ByteArray, off: Int, len: Int): Int {
+            if (len == 0) return 0
+            if (left <= 0) return -1
+            val n = i.read(b, off, minOf(len.toLong(), left).toInt())
+            if (n < 0) throw java.io.EOFException()   // mất mạng giữa chừng: báo lỗi, không lưu tệp cụt
+            left -= n
+            return n
+        }
+    }
+
+    private fun serve(s: Socket) {
+        s.soTimeout = 30_000
+        val out = s.getOutputStream()
+        var req: Req? = null
+        try {
+            if (!local(s.inetAddress)) return
+            req = parse(BufferedInputStream(s.getInputStream(), 65536)) ?: return
+            route(req, out)
+        } catch (e: Http) {
+            // đọc hết phần đang gửi rồi mới trả lời, nếu không trình duyệt chỉ thấy "mất kết nối"
+            runCatching { req?.drain() }
+            runCatching { send(out, e.code, JSONObject().put("error", e.message)) }
+        } catch (e: java.io.IOException) {
+            Log.i("tTVKit", "web: $e")
+        } catch (e: Exception) {
+            Log.w("tTVKit", "web", e)
+            runCatching { send(out, 400, JSONObject().put("error", e.message ?: "$e")) }
+        }
+    }
+
+    private fun parse(i: InputStream): Req? {
+        val sb = StringBuilder()
+        while (!sb.endsWith("\r\n\r\n")) {
+            val b = i.read()
+            if (b < 0) return null
+            sb.append(b.toChar())
+            if (sb.length > 32_000) throw Http(431, "header")
+        }
+        val lines = sb.trim().split("\r\n")
+        val first = lines[0].split(' ')
+        if (first.size < 2) throw Http(400, "request")
+        val head = lines.drop(1).associate { it.substringBefore(':').trim().lowercase() to it.substringAfter(':').trim() }
+        val q = first[1].substringAfter('?', "").split('&').filter { it.isNotEmpty() }
+            .associate { it.substringBefore('=') to URLDecoder.decode(it.substringAfter('=', ""), "UTF-8") }
+        val len = head["content-length"]?.toLongOrNull() ?: 0
+        return Req(first[0], URLDecoder.decode(first[1].substringBefore('?'), "UTF-8"), q, head, Limited(i, len), len)
+    }
+
+    private fun send(out: OutputStream, code: Int, j: Any) = send(out, code, "application/json; charset=utf-8", j.toString().toByteArray())
+
+    private fun send(out: OutputStream, code: Int, type: String, b: ByteArray) {
+        header(out, code, type, b.size.toLong())
+        out.write(b)
+        out.flush()
+    }
+
+    private fun header(out: OutputStream, code: Int, type: String, len: Long, extra: String = "") {
+        val l = if (len >= 0) "Content-Length: $len\r\n" else ""
+        out.write(("HTTP/1.1 $code X\r\nContent-Type: $type\r\n${l}Connection: close\r\nCache-Control: no-store\r\n" +
+            "X-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nX-Frame-Options: DENY\r\n$extra\r\n").toByteArray())
+    }
+
+    private fun file(out: OutputStream, f: File, type: String) {
+        if (!f.exists()) throw Http(404, "not found")
+        header(out, 200, type, f.length())
+        f.inputStream().use { it.copyTo(out) }
+        out.flush()
+    }
+
+    @Synchronized
+    private fun login(p: String): String {
+        if (p == pin) {
+            wrong = 0
+            return token
+        }
+        if (++wrong >= 5) {
+            wrong = 0
+            pin = newPin()
+            Store.changed()
+        }
+        throw Http(403, "pin")
+    }
+
+    private fun route(r: Req, out: OutputStream) {
+        val ctx = app ?: return
+        val ok = JSONObject().put("ok", true)
+        when (r.path) {
+            "/" -> return send(out, 200, "text/html; charset=utf-8", ctx.assets.open("web.html").readBytes())
+            "/font/head.ttf" -> return send(out, 200, "font/ttf", ctx.assets.open("fonts/ChakraPetch-SemiBold.ttf").readBytes())
+            "/font/body.ttf" -> return send(out, 200, "font/ttf", ctx.assets.open("fonts/Exo2-Regular.ttf").readBytes())
+            "/api/login" -> return send(out, 200, JSONObject().put("token", login(r.json().optString("pin"))))
+        }
+        // Ảnh và tải hồ sơ là thẻ <img> / liên kết nên nhận mã qua ?t=, chỉ với GET.
+        val t = r.head["x-token"] ?: if (r.method == "GET") r.query["t"] else null
+        if (t == null || !java.security.MessageDigest.isEqual(t.toByteArray(), token.toByteArray())) throw Http(401, "auth")
+
+        when (r.method + " " + r.path) {
+            "GET /api/state" -> send(out, 200, JSONObject()
+                .put("config", Store.config.toJson())
+                .put("logo", Store.logo.exists())
+                .put("media", JSONArray(Store.mediaFiles().map {
+                    JSONObject().put("name", it.name).put("kind", Store.kind(it.name)).put("size", it.length())
+                }))
+                .put("free", Store.usable())
+                .put("apps", JSONArray(Apps.list(ctx).map { JSONObject().put("pkg", it.pkg).put("label", it.label) })))
+            "PUT /api/config" -> {
+                Store.save(Config.from(r.json()))
+                send(out, 200, ok)
+            }
+            "PUT /api/logo" -> {
+                if (r.len > 20_000_000) throw Http(413, "too large")
+                upload(r, Store.logo) { f ->
+                    val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeFile(f.path, o)
+                    if (o.outWidth <= 0) throw Http(415, "image")
+                }
+                send(out, 200, ok)
+            }
+            "DELETE /api/logo" -> {
+                Store.logo.delete()
+                Store.changed()
+                send(out, 200, ok)
+            }
+            "GET /api/logo" -> file(out, Store.logo, "image/png")
+            "PUT /api/media" -> {
+                val name = Store.safeName(r.query["name"] ?: "") ?: throw Http(415, "type")
+                if (r.len > MAX_MEDIA) throw Http(413, "too large")
+                upload(r, File(Store.media, name)) {}
+                send(out, 200, ok)
+            }
+            "DELETE /api/media" -> {
+                File(Store.media, Store.safeName(r.query["name"] ?: "") ?: throw Http(404, "name")).delete()
+                Store.changed()
+                send(out, 200, ok)
+            }
+            "GET /api/media" -> {
+                val name = Store.safeName(r.query["name"] ?: "") ?: throw Http(404, "name")
+                val ext = name.substringAfterLast('.').lowercase()
+                file(out, File(Store.media, name), if (Store.kind(name) == "video") "video/mp4" else "image/" + ext.replace("jpg", "jpeg"))
+            }
+            "GET /api/profile" -> {
+                header(out, 200, "application/zip", -1, "Content-Disposition: attachment; filename=\"tTVKit-profile.zip\"\r\n")
+                Store.export(out)
+                out.flush()
+            }
+            "PUT /api/profile" -> {
+                if (r.len > Store.MAX_PROFILE) throw Http(413, "too large")
+                try {
+                    Store.import(r.body)
+                } catch (e: java.net.SocketException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w("tTVKit", "profile", e)
+                    throw Http(422, "profile")
+                }
+                r.drain()
+                send(out, 200, ok)
+            }
+            "POST /api/sync" -> send(out, 200, ok.put("updated", Net.sync(ctx, true)))
+            "POST /api/preview" -> {
+                ctx.startActivity(Intent(ctx, PreviewActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                send(out, 200, ok)
+            }
+            else -> throw Http(404, "not found")
+        }
+    }
+
+    private fun upload(r: Req, to: File, check: (File) -> Unit) {
+        if (r.len <= 0) throw Http(411, "empty")
+        if (Store.usable() - r.len < Store.MIN_FREE) throw Http(507, "disk")
+        val tmp = Store.tmpFile()
+        try {
+            tmp.outputStream().use { r.body.copyTo(it, 65536) }
+            check(tmp)
+            Store.move(tmp, to)
+        } finally {
+            tmp.delete()
+        }
+        Store.changed()
+    }
+}
