@@ -97,7 +97,7 @@ object Store {
         val z = ZipOutputStream(out.buffered(65536))
         z.setLevel(0)   // ảnh, video, nhạc đã nén sẵn. Không đổi mức giữa chừng: zlib của Android ghi ra tệp hỏng
         z.putNextEntry(ZipEntry("config.json"))
-        z.write(config.toJson().apply { remove("syncUrl") }.toString(1).toByteArray())
+        z.write(config.toJson().apply { remove("syncUrl"); put("songs", songs().size) }.toString(1).toByteArray())
         z.closeEntry()
         fun add(f: File, name: String) {
             z.putNextEntry(ZipEntry(name))
@@ -105,6 +105,7 @@ object Store {
             z.closeEntry()
         }
         if (logo.exists()) add(logo, "logo.png")
+        if (config.occasion.isNotEmpty() && before.exists()) add(before, "before.json")
         mediaFiles().forEach { add(it, "media/" + it.name) }
         songs().forEach { add(it, "music/" + it.name) }
         z.finish()
@@ -141,6 +142,7 @@ object Store {
                             require(f.length() < 1_000_000) { "config" }
                             cfg = JSONObject(f.readText())
                         }
+                        e.name == "before.json" -> copy(z, File(tmp, "before.json"))
                         e.name == "logo.png" -> copy(z, File(tmp, "logo.png"))
                         e.name.startsWith("media/") -> safeName(e.name)?.let { copy(z, File(tm, it)) }
                         e.name.startsWith("music/") -> safeName(e.name, true)?.let { copy(z, File(ts, it)) }
@@ -155,10 +157,12 @@ object Store {
             File(tmp, "logo.png").let { if (it.exists()) move(it, logo) }
             media.deleteRecursively()
             move(tm, media)
-            // hồ sơ không kèm nhạc (tDesKit bản cũ chưa biết nhạc): giữ nhạc đang có trên TV
-            if (ts.list().isNullOrEmpty()) { if (!c.has("music")) c.put("music", config.music).put("musicVol", config.musicVol) }
+            // hồ sơ của tDesKit bản chưa biết nhạc (không ghi số bài): giữ nhạc đang có trên TV
+            if (ts.list().isNullOrEmpty() && !c.has("songs")) { if (!c.has("music")) c.put("music", config.music).put("musicVol", config.musicVol) }
             else { music.deleteRecursively(); move(ts, music) }
             before.delete()
+            // màn hình trước khi dùng mẫu dịp lễ, để bỏ mẫu trên TV vẫn về đúng
+            File(tmp, "before.json").let { f -> if (f.length() in 1..100_000 && runCatching { JSONObject(f.readText()) }.isSuccess) move(f, before) }
             own = null   // hồ sơ mới: bản tự chỉnh cũ không còn đúng
             save(Config.from(c))
         } finally {

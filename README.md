@@ -32,7 +32,7 @@ Một APK, không cần tài khoản, không cần máy chủ, không quảng c�
 
 ```bash
 adb connect <IP-TV>:5555
-adb install -r tDesKit-TV-0.6.0.apk
+adb install -r tDesKit-TV-0.6.1.apk
 adb shell pm grant net.tinsoftware.tdeskit android.permission.WRITE_SECURE_SETTINGS
 ```
 

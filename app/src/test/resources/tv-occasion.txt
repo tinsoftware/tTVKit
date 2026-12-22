@@ -1,0 +1,96 @@
+occ|birthday|vi|Sinh nhật|Birthday|greet|gradient|bokeh|hand|balloons|#F9A8D4|#500724|#BE185D|#FDF2F8|#FBCFE8|Chúc mừng sinh nhật|Thêm tuổi mới, thêm thật nhiều niềm vui|false
+occ|birthday|en|Sinh nhật|Birthday|greet|gradient|bokeh|hand|balloons|#F9A8D4|#500724|#BE185D|#FDF2F8|#FBCFE8|Happy Birthday|Wishing you a wonderful year ahead|false
+occ|newyear|vi|Năm mới|New Year|greet|gradient|stars|poster|fireworks|#FBBF24|#020617|#1E293B|#F8FAFC|#FDE68A|Chúc mừng năm mới {year}|Sức khỏe – Thành công – Hạnh phúc|true
+occ|newyear|en|Năm mới|New Year|greet|gradient|stars|poster|fireworks|#FBBF24|#020617|#1E293B|#F8FAFC|#FDE68A|Happy New Year {year}|Health, happiness and success|true
+occ|tet|vi|Tết Nguyên đán|Lunar New Year|greet|gradient|blossom|hand|petals|#FACC15|#7F1D1D|#B91C1C|#FEF9C3|#FDE047|Chúc mừng năm mới|Xuân {tet} – An khang thịnh vượng|true
+occ|tet|en|Tết Nguyên đán|Lunar New Year|greet|gradient|blossom|hand|petals|#FACC15|#7F1D1D|#B91C1C|#FEF9C3|#FDE047|Happy Lunar New Year|Peace, prosperity and good fortune|true
+occ|noel|vi|Giáng sinh|Christmas|greet|gradient|stars|hand|snow|#F87171|#022C22|#166534|#F0FDF4|#FECACA|Giáng sinh an lành|Chúc bạn và gia đình một mùa lễ ấm áp|true
+occ|noel|en|Giáng sinh|Christmas|greet|gradient|stars|hand|snow|#F87171|#022C22|#166534|#F0FDF4|#FECACA|Merry Christmas|Warm wishes to you and your family|true
+occ|women|vi|Phụ nữ 8/3, 20/10|Women's Day|greet|gradient|blossom|hand|hearts|#F9A8D4|#500724|#BE185D|#FDF2F8|#FBCFE8|Chúc mừng ngày Phụ nữ|Luôn xinh đẹp, hạnh phúc và thành công|false
+occ|women|en|Phụ nữ 8/3, 20/10|Women's Day|greet|gradient|blossom|hand|hearts|#F9A8D4|#500724|#BE185D|#FDF2F8|#FBCFE8|Happy Women's Day|Strength, joy and success|false
+occ|teacher|vi|Nhà giáo 20/11|Teachers' Day|greet|gradient|bokeh|serif|petals|#A3E635|#052E16|#15803D|#F7FEE7|#D9F99D|Tri ân thầy cô|Chúc mừng ngày Nhà giáo Việt Nam 20/11|false
+occ|teacher|en|Nhà giáo 20/11|Teachers' Day|greet|gradient|bokeh|serif|petals|#A3E635|#052E16|#15803D|#F7FEE7|#D9F99D|Happy Teachers' Day|Thank you for everything you do|false
+occ|opening|vi|Khai trương|Grand opening|greet|gradient|rays|poster|confetti|#FACC15|#7F1D1D|#B91C1C|#FEF9C3|#FDE047|Khai trương hồng phát|Trân trọng cảm ơn quý khách|false
+occ|opening|en|Khai trương|Grand opening|greet|gradient|rays|poster|confetti|#FACC15|#7F1D1D|#B91C1C|#FEF9C3|#FDE047|Grand Opening|Thank you for joining us|false
+occ|wedding|vi|Đám cưới|Wedding|greet|gradient|bokeh|serif|hearts|#F9A8D4|#500724|#BE185D|#FDF2F8|#FBCFE8|Lễ thành hôn|Trăm năm hạnh phúc|false
+occ|wedding|en|Đám cưới|Wedding|greet|gradient|bokeh|serif|hearts|#F9A8D4|#500724|#BE185D|#FDF2F8|#FBCFE8|Just Married|With love, today and always|false
+occ|guest|vi|Đón khách, hội nghị|Guests, events|greet|gradient|waves|serif|none|#3D9BFF|#0F172A|#1D4ED8|#FFFFFF|#FFFFFF|Kính chào quý khách|Rất hân hạnh được đón tiếp|false
+occ|guest|en|Đón khách, hội nghị|Guests, events|greet|gradient|waves|serif|none|#3D9BFF|#0F172A|#1D4ED8|#FFFFFF|#FFFFFF|Welcome|We are glad to have you here|false
+occ|sale|vi|Khuyến mãi|Sale|greet|gradient|rays|poster|confetti|#FDBA74|#4C1D95|#C2410C|#FFF7ED|#FED7AA|Khuyến mãi lớn|Giảm giá đến 50%|false
+occ|sale|en|Khuyến mãi|Sale|greet|gradient|rays|poster|confetti|#FDBA74|#4C1D95|#C2410C|#FFF7ED|#FED7AA|Big Sale|Up to 50% off|false
+count|newyear|2026|12|22|8|0|0|Còn 10 ngày|10 days to go
+count|noel|2026|12|22|8|0|0|Còn 3 ngày|3 days to go
+count|tet|2026|12|22|8|0|0|Còn 46 ngày|46 days to go
+count|birthday|2026|12|22|8|0|0||
+fill|2026|12|22|2027 Đinh Mùi
+count|newyear|2026|12|24|23|59|1|Còn 8 ngày|8 days to go
+count|noel|2026|12|24|23|59|1|00:00:59|00:00:59
+count|tet|2026|12|24|23|59|1|Còn 44 ngày|44 days to go
+count|birthday|2026|12|24|23|59|1||
+fill|2026|12|24|2027 Đinh Mùi
+count|newyear|2026|12|25|8|0|0|Còn 7 ngày|7 days to go
+count|noel|2026|12|25|8|0|0||
+count|tet|2026|12|25|8|0|0|Còn 43 ngày|43 days to go
+count|birthday|2026|12|25|8|0|0||
+fill|2026|12|25|2027 Đinh Mùi
+count|newyear|2026|12|27|8|0|0|Còn 5 ngày|5 days to go
+count|noel|2026|12|27|8|0|0|Còn 363 ngày|363 days to go
+count|tet|2026|12|27|8|0|0|Còn 41 ngày|41 days to go
+count|birthday|2026|12|27|8|0|0||
+fill|2026|12|27|2027 Đinh Mùi
+count|newyear|2026|12|31|18|4|9|05:55:51|05:55:51
+count|noel|2026|12|31|18|4|9|Còn 359 ngày|359 days to go
+count|tet|2026|12|31|18|4|9|Còn 37 ngày|37 days to go
+count|birthday|2026|12|31|18|4|9||
+fill|2026|12|31|2027 Đinh Mùi
+count|newyear|2027|1|7|8|0|0||
+count|noel|2027|1|7|8|0|0|Còn 352 ngày|352 days to go
+count|tet|2027|1|7|8|0|0|Còn 30 ngày|30 days to go
+count|birthday|2027|1|7|8|0|0||
+fill|2027|1|7|2027 Đinh Mùi
+count|newyear|2027|1|8|8|0|0|Còn 358 ngày|358 days to go
+count|noel|2027|1|8|8|0|0|Còn 351 ngày|351 days to go
+count|tet|2027|1|8|8|0|0|Còn 29 ngày|29 days to go
+count|birthday|2027|1|8|8|0|0||
+fill|2027|1|8|2027 Đinh Mùi
+count|newyear|2027|2|5|8|30|0|Còn 330 ngày|330 days to go
+count|noel|2027|2|5|8|30|0|Còn 323 ngày|323 days to go
+count|tet|2027|2|5|8|30|0|15:30:00|15:30:00
+count|birthday|2027|2|5|8|30|0||
+fill|2027|2|5|2027 Đinh Mùi
+count|newyear|2027|2|6|8|0|0|Còn 329 ngày|329 days to go
+count|noel|2027|2|6|8|0|0|Còn 322 ngày|322 days to go
+count|tet|2027|2|6|8|0|0||
+count|birthday|2027|2|6|8|0|0||
+fill|2027|2|6|2027 Đinh Mùi
+count|newyear|2027|2|20|8|0|0|Còn 315 ngày|315 days to go
+count|noel|2027|2|20|8|0|0|Còn 308 ngày|308 days to go
+count|tet|2027|2|20|8|0|0||
+count|birthday|2027|2|20|8|0|0||
+fill|2027|2|20|2027 Đinh Mùi
+count|newyear|2027|2|21|8|0|0|Còn 314 ngày|314 days to go
+count|noel|2027|2|21|8|0|0|Còn 307 ngày|307 days to go
+count|tet|2027|2|21|8|0|0|Còn 339 ngày|339 days to go
+count|birthday|2027|2|21|8|0|0||
+fill|2027|2|21|2027 Đinh Mùi
+count|newyear|2028|6|24|8|0|0|Còn 191 ngày|191 days to go
+count|noel|2028|6|24|8|0|0|Còn 184 ngày|184 days to go
+count|tet|2028|6|24|8|0|0|Còn 234 ngày|234 days to go
+count|birthday|2028|6|24|8|0|0||
+fill|2028|6|24|2028 Mậu Thân
+count|newyear|2033|12|30|8|0|0|Còn 2 ngày|2 days to go
+count|noel|2033|12|30|8|0|0|Còn 360 ngày|360 days to go
+count|tet|2033|12|30|8|0|0|Còn 51 ngày|51 days to go
+count|birthday|2033|12|30|8|0|0||
+fill|2033|12|30|2034 Giáp Dần
+yt|dQw4w9WgXcQ|dQw4w9WgXcQ
+yt|https://youtu.be/dQw4w9WgXcQ?si=x|dQw4w9WgXcQ
+yt|https://www.youtube.com/watch?app=x&v=dQw4w9WgXcQ&t=3s|dQw4w9WgXcQ
+yt|youtube.com/shorts/dQw4w9WgXcQ|dQw4w9WgXcQ
+yt|https://www.youtube.com/live/dQw4w9WgXcQ|dQw4w9WgXcQ
+yt|https://www.youtube.com/embed/dQw4w9WgXcQ|dQw4w9WgXcQ
+yt|https://www.youtube.com/@kenh|
+yt|https://vimeo.com/?v=dQw4w9WgXcQ|
+yt|https://youtu.be/dQw4w9WgXcQabc|
+yt|https://www.youtube.com/playlist?list=PL12345678901|
+yt||

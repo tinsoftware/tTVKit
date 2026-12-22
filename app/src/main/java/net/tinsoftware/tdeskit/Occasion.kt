@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Calendar
 
-/** Mẫu dịp lễ: đổi cả bố cục, màu, họa tiết, hiệu ứng và lời chúc. Bỏ mẫu thì trả lại đúng những gì mẫu đã đổi ([KEYS]). */
+/** Mẫu dịp lễ (tDesKit có bản Pascal tdk_tvoccasion.pas, so bằng tv-occasion.txt – đổi một bên thì đổi cả hai): đổi cả bố cục, màu, họa tiết, hiệu ứng và lời chúc. Bỏ mẫu thì trả lại đúng những gì mẫu đã đổi ([KEYS]). */
 class Occasion(
     val id: String, val vi: String, val en: String, private val theme: String, private val font: String, private val back: String, private val effect: String,
     private val hiVi: String, private val subVi: String, private val hiEn: String, private val subEn: String, private val count: Boolean = false,

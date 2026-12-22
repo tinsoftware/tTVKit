@@ -25,6 +25,31 @@ class OccasionTest {
         assertEquals("center", Occasion.off(c, null).layout)
     }
 
+    /** tDesKit chạy cùng tệp này (tests/tv-occasion.txt). */
+    @Test fun goldenMatchesPc() {
+        val golden = java.io.File("src/test/resources/tv-occasion.txt")
+        val o = StringBuilder()
+        for (x in Occasion.ALL) for (lang in listOf("vi", "en")) {
+            val c = x.apply(Config.from(JSONObject().put("lang", lang)))
+            o.append(listOf("occ", x.id, lang, x.vi, x.en, c.layout, c.bgMode, c.bgStyle, c.font, c.effect, c.accent, c.color1, c.color2, c.textColor, c.clockColor,
+                c.greeting, c.greetSub, c.greetCount).joinToString("|")).append('\n')
+        }
+        val days = listOf(at(2026, 12, 22), at(2026, 12, 24, 23, 59, 1), at(2026, 12, 25), at(2026, 12, 27), at(2026, 12, 31, 18, 4, 9), at(2027, 1, 7), at(2027, 1, 8),
+            at(2027, 2, 5, 8, 30), at(2027, 2, 6), at(2027, 2, 20), at(2027, 2, 21), at(2028, 6, 24), at(2033, 12, 30))
+        for (t in days) {
+            val d = listOf(Calendar.YEAR, Calendar.MONTH, Calendar.DAY_OF_MONTH, Calendar.HOUR_OF_DAY, Calendar.MINUTE, Calendar.SECOND).map { t.get(it) + if (it == Calendar.MONTH) 1 else 0 }
+            for (id in listOf("newyear", "noel", "tet", "birthday"))
+                o.append((listOf<Any>("count", id) + d + listOf(Occasion.countdown(id, t, false), Occasion.countdown(id, t, true))).joinToString("|")).append('\n')
+            o.append((listOf<Any>("fill") + d.take(3) + listOf(Occasion.fill("{year} {tet}", t))).joinToString("|")).append('\n')
+        }
+        for (u in listOf("dQw4w9WgXcQ", "https://youtu.be/dQw4w9WgXcQ?si=x", "https://www.youtube.com/watch?app=x&v=dQw4w9WgXcQ&t=3s", "youtube.com/shorts/dQw4w9WgXcQ",
+            "https://www.youtube.com/live/dQw4w9WgXcQ", "https://www.youtube.com/embed/dQw4w9WgXcQ", "https://www.youtube.com/@kenh", "https://vimeo.com/?v=dQw4w9WgXcQ",
+            "https://youtu.be/dQw4w9WgXcQabc", "https://www.youtube.com/playlist?list=PL12345678901", ""))
+            o.append("yt|$u|${Occasion.youtubeId(u) ?: ""}\n")
+        if (System.getenv("TV_GOLDEN") == "write") golden.writeText(o.toString())
+        assertEquals(golden.readText(), o.toString())
+    }
+
     @Test fun countsDown() {
         assertEquals("Còn 10 ngày", Occasion.countdown("newyear", at(2026, 12, 22), false))
         assertEquals("00:00:05", Occasion.countdown("newyear", at(2026, 12, 31, 23, 59, 55), false))
