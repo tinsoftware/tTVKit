@@ -34,7 +34,6 @@ jobs:
           echo "$KEY" | base64 -d > "$RUNNER_TEMP/key.p12"
           list=$(keytool -list -v -keystore "$RUNNER_TEMP/key.p12" -storepass:env TTVKIT_KEYSTORE_PASS) || { echo '::error::Không mở được khóa – sai TTVKIT_KEYSTORE_PASS hoặc tệp khóa bị cắt'; exit 1; }
           alias=$(echo "$list" | sed -n 's/^Alias name: //p' | head -1)
-          echo "::add-mask::$alias"
           echo "::notice::Khóa chính thức $(echo "$list" | sed -n 's/^.*SHA256: //p' | head -1)"
           echo "TTVKIT_KEYSTORE=$RUNNER_TEMP/key.p12" >> "$GITHUB_ENV"
           echo "TTVKIT_KEY_ALIAS=$alias" >> "$GITHUB_ENV"
