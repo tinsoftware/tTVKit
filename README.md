@@ -5,6 +5,7 @@ Một APK, không cần tài khoản, không cần máy chủ, không quảng c�
 
 - **tTVKit** – màn hình mang thương hiệu riêng. Đã soạn thì mở app là hiện ngay; bấm OK / Back để ra bảng chọn.
 - **tShare** – xem trình chiếu từ máy tính: PC bấm *Chiếu lên TV*, hoặc trên TV chọn máy rồi nhập mã tham gia 6 số. Chỉ hình, chưa có tiếng.
+- **Hát karaoke** – mở Phòng hát của [tKaraokeList](https://tkaraokelist.tinsoftware.net): TV hiện mã QR, mọi người quét bằng điện thoại để chọn bài, bài hát trên TV. Cần Internet và Android System WebView.
 - **PC điều khiển:** soạn và gửi màn hình tTVKit, chiếu / thôi chiếu. Nhập PIN một lần cho mỗi TV; cần app đang mở trên TV.
 
 ## tTVKit
@@ -72,6 +73,7 @@ cho chính app) và hiện trên app khác (Android đòi quyền này mới cho
 - Khóa ký chính thức: chạy `scripts/tao-khoa.bat` trên Windows (chỉ dùng công cụ có sẵn), giữ kỹ thư mục khóa, đưa 2 secret lên GitHub theo hướng dẫn trong đó.
   Build tại chỗ thì đặt `TTVKIT_KEYSTORE`, `TTVKIT_KEYSTORE_PASS`, `TTVKIT_KEY_ALIAS`, `TTVKIT_KEY_PASS`; không đặt thì ký bằng khóa thử – bản ký khác khóa không cài đè lên nhau được. Không commit khóa.
 - Phát hành: tăng số phiên bản trong `app/build.gradle.kts`, rồi trên GitHub vào Actions › build › Run workflow › tích Phát hành (hoặc đẩy thẻ `v1.2.3`) – `.github/workflows/build.yml` ký, tạo Release và `tDesKit-TV-update.json` (cần secret `TTVKIT_KEYSTORE_B64`, `TTVKIT_KEYSTORE_PASS`). Sau đó chạy workflow **tv-app** ở kho `tinsoftware/tDesKit` để chép bản này sang `tDesKit-releases` (Release thẻ `tv`): từ 0.6.1, TV và PC tải bản mới ở đó. Release ở kho này vẫn cần cho TV còn dùng 0.6.0 trở về trước. Mất khóa là không cập nhật được cho TV đã cài nữa.
+- `Karaoke.kt` mở `https://tkaraokelist.tinsoftware.net/?k=phong-tv&tv=1` trong WebView; trang tự lo phòng hát, phím mũi tên và nút Back (`window.tvBack()`, mã ở kho `tVietCalendar`, `src/app/tvnav.ts`). Thử với máy chủ khác: build với `TTVKIT_KARAOKE_URL` (được phép là http).
 - Thử cập nhật: build với `TTVKIT_VERSION` và `TTVKIT_UPDATE_URL` (được phép là http) trỏ về máy chủ thử.
 - `Config.kt` cấu hình (mọi giá trị vào đều được chỉnh về hợp lệ) · `Store.kt` tệp + hồ sơ · `SaverView.kt`, `BackgroundView.kt` hình ảnh ·
   `Occasion.kt` mẫu dịp lễ, `EffectView.kt` hiệu ứng, `Music.kt` nhạc nền, `YoutubeView.kt` trình phát YouTube ·

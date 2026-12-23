@@ -129,7 +129,7 @@ class WakeService : Service() {
         val times = when (event) { "boot" -> longArrayOf(1500, 6500, 13000); "test" -> longArrayOf(4000); else -> longArrayOf(700, 5700) }
         for (t in times) main.postDelayed({ AutoShow.note(this, null, if (PreviewActivity.visible) "ok" else "blocked") }, t + 3500)
         for (t in times) main.postDelayed({
-            if (AutoShow.on(this) && !PreviewActivity.visible && ShareState.state == "idle") runCatching {
+            if (AutoShow.on(this) && !PreviewActivity.visible && !KaraokeActivity.visible && ShareState.state == "idle") runCatching {
                 startActivity(Intent(this, PreviewActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
             }.onFailure { Log.w("tDesKit", "autoshow: $it") }
         }, t)

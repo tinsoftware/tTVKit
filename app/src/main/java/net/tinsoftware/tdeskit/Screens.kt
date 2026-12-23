@@ -384,6 +384,7 @@ class MainActivity : ServedActivity() {
         group(0xFF60A5FA) // xem ngay
         add(R.drawable.ic_tv, R.string.preview) { startActivity(Intent(this, PreviewActivity::class.java)) }
         add(R.drawable.ic_presentation, R.string.join) { startActivity(Intent(this, JoinActivity::class.java)) }
+        add(R.drawable.ic_mic_vocal, R.string.karaoke) { startActivity(Intent(this, KaraokeActivity::class.java)) }
         group(0xFFFBBF24) // khi nào hiện, hiện gì
         if (DreamSetting.allowed(this)) {
             add(R.drawable.ic_moon, R.string.set_dream, if (on) 1 else 0) { attempt { if (on) DreamSetting.restore(this) else DreamSetting.set(this) } }

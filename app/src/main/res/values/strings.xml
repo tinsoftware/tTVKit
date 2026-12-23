@@ -80,4 +80,15 @@
     <string name="up_blocked">TV chặn cài đặt</string>
     <string name="up_install">không cài được</string>
     <string name="apps_hint">Bấm mũi tên xuống để mở app</string>
+    <string name="karaoke">Hát karaoke (tKaraokeList)</string>
+    <string name="kara_opening">Đang mở phòng hát…</string>
+    <string name="kara_net">Chưa mở được tKaraokeList. Kiểm tra Internet của TV.</string>
+    <string name="kara_no_web">TV này không có Android System WebView nên không mở được phòng hát.</string>
+    <string name="kara_memory">TV vừa đóng phòng hát vì thiếu bộ nhớ. Tắt bớt app khác rồi thử lại.</string>
+    <string name="kara_old">Phòng hát chưa chạy được trên TV này. Vào CH Play cập nhật Android System WebView rồi thử lại.</string>
+    <string name="kara_again">Bấm OK để thử lại, Back để thoát.</string>
+    <string name="kara_exit">Thoát karaoke?</string>
+    <string name="kara_exit_hint">Bài đang hát sẽ dừng. Mở lại trong vòng một giờ thì vẫn vào phòng cũ.</string>
+    <string name="kara_leave">Thoát</string>
+    <string name="kara_stay">Hát tiếp</string>
 </resources>

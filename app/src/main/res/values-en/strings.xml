@@ -79,4 +79,15 @@
     <string name="up_blocked">the TV blocks installing</string>
     <string name="up_install">could not install</string>
     <string name="apps_hint">Press down to open apps</string>
+    <string name="karaoke">Sing karaoke (tKaraokeList)</string>
+    <string name="kara_opening">Opening the karaoke room…</string>
+    <string name="kara_net">tKaraokeList did not open. Check the TV’s Internet connection.</string>
+    <string name="kara_no_web">This TV has no Android System WebView, so the karaoke room cannot open.</string>
+    <string name="kara_memory">The TV closed the karaoke room because memory is low. Close other apps and try again.</string>
+    <string name="kara_old">The karaoke room does not run on this TV yet. Update Android System WebView in Google Play, then try again.</string>
+    <string name="kara_again">Press OK to try again, Back to leave.</string>
+    <string name="kara_exit">Leave karaoke?</string>
+    <string name="kara_exit_hint">The current song will stop. Come back within an hour to rejoin the same room.</string>
+    <string name="kara_leave">Leave</string>
+    <string name="kara_stay">Keep singing</string>
 </resources>

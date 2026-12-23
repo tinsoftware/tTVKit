@@ -11,12 +11,15 @@ android {
         minSdk = 23
         targetSdk = 35
         // 1.2.3 → mã 10203. TTVKIT_VERSION, TTVKIT_UPDATE_URL: chỉ để thử cập nhật (địa chỉ thử được phép là http)
-        val ver = System.getenv("TTVKIT_VERSION") ?: "0.8.2"
+        val ver = System.getenv("TTVKIT_VERSION") ?: "0.8.3"
         versionName = ver
         versionCode = ver.split('.').fold(0) { a, p -> a * 100 + p.toInt() }
         val testUrl = System.getenv("TTVKIT_UPDATE_URL")
         buildConfigField("String", "UPDATE_URL", "\"" + (testUrl ?: "https://github.com/tinsoftware/tDesKit-releases/releases/download/tv/tDesKit-TV-update.json") + "\"")
-        manifestPlaceholders["cleartext"] = (testUrl != null).toString()
+        // địa chỉ thử nghiệm (http) chỉ dùng khi build ở máy
+        val karaokeUrl = System.getenv("TTVKIT_KARAOKE_URL")
+        buildConfigField("String", "KARAOKE_URL", "\"" + (karaokeUrl ?: "https://tkaraokelist.tinsoftware.net/?k=phong-tv&tv=1") + "\"")
+        manifestPlaceholders["cleartext"] = (testUrl != null || karaokeUrl != null).toString()
     }
     // Khóa ký chính thức lấy từ biến môi trường, không để trong kho mã. Không có thì ký bằng khóa thử của máy build.
     val keyFile = System.getenv("TTVKIT_KEYSTORE")
