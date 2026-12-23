@@ -1,21 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="dream_name">tTVKit – Branded screensaver</string>
-    <string name="tagline">Branded screen (tTVKit) and screen sharing from your computer (tShare)</string>
+    <string name="tagline">Branded screen · Presentations from your PC</string>
     <string name="scan">Scan with your phone to customize</string>
-    <string name="scan_or">or enter this in tDesKit on a computer on the same network:</string>
+    <string name="scan_or">or enter this in tDesKit on your PC:</string>
     <string name="pin">PIN</string>
     <string name="no_net">The TV is offline. Connect Wi-Fi or a network cable, then reopen the app.</string>
     <string name="preview">Show the tTVKit screen</string>
     <string name="set_dream">Set as screensaver</string>
-    <string name="restore_dream">Restore previous screensaver</string>
     <string name="by_schedule">The screen is following its schedule. Turn the schedule off on the PC or the customize page to switch by hand.</string>
     <string name="auto_title">Show tTVKit when the TV turns on</string>
-    <string name="auto_on">Show tTVKit when the TV turns on: yes</string>
-    <string name="auto_off">Show tTVKit when the TV turns on: no</string>
     <string name="auto_hint">Allow tDesKit to "Display over other apps" so it can appear by itself.</string>
-    <string name="auto_need">Show when the TV turns on: not allowed</string>
-    <string name="auto_turn_on">Turn on</string>
+    <string name="auto_need">Show at TV start: not allowed</string>
     <string name="auto_turn_off">Turn off</string>
     <string name="auto_grant">Allow</string>
     <string name="auto_test">Test now</string>
@@ -37,7 +33,6 @@
     <string name="occasion_off">None – back to your screen</string>
     <string name="open_home">Open tTVKit home screen</string>
     <string name="use_home">Use as home screen</string>
-    <string name="stop_home">Stop using as home screen</string>
     <string name="dream_on">Screensaver: tTVKit is in use</string>
     <string name="dream_off">Screensaver: tTVKit is not in use</string>
     <string name="need_adb">This TV has not allowed the app to set the screensaver yet. On a computer, run cai-dat.bat, or run this command:</string>
@@ -69,8 +64,10 @@
     <string name="up_checking">Checking for a new version…</string>
     <string name="up_downloading">Downloading the new version… %1$d%%</string>
     <string name="up_installing">Installing the new version…</string>
-    <string name="up_auto_on">Automatic updates: on</string>
-    <string name="up_auto_off">Automatic updates: off</string>
+    <string name="up_auto">Automatic updates</string>
+    <string name="sw_on">on</string>
+    <string name="sw_off">off</string>
+    <string name="auto_keep">Close</string>
     <string name="up_latest">already up to date</string>
     <string name="up_none">no release yet</string>
     <string name="up_net">download failed, check the network</string>

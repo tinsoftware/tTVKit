@@ -2,21 +2,17 @@
 <resources>
     <string name="app_name" translatable="false">tDesKit</string>
     <string name="dream_name">tTVKit – Màn hình chờ thương hiệu</string>
-    <string name="tagline">Màn hình thương hiệu (tTVKit) và xem trình chiếu từ máy tính (tShare)</string>
+    <string name="tagline">Màn hình thương hiệu · Trình chiếu từ máy tính</string>
     <string name="scan">Quét mã bằng điện thoại để tùy chỉnh</string>
-    <string name="scan_or">hoặc nhập vào tDesKit trên máy tính cùng mạng:</string>
+    <string name="scan_or">hoặc nhập vào tDesKit trên máy tính:</string>
     <string name="pin">Mã PIN</string>
     <string name="no_net">TV chưa nối mạng. Nối Wi-Fi hoặc dây mạng rồi mở lại.</string>
     <string name="preview">Hiện màn hình tTVKit</string>
     <string name="set_dream">Đặt làm màn hình chờ</string>
-    <string name="restore_dream">Khôi phục màn hình chờ cũ</string>
     <string name="by_schedule">Màn hình đang theo lịch phát. Muốn đổi tay thì tắt lịch phát trên PC hoặc trang tùy chỉnh.</string>
     <string name="auto_title">Hiện tTVKit khi mở TV</string>
-    <string name="auto_on">Hiện tTVKit khi mở TV: đang bật</string>
-    <string name="auto_off">Hiện tTVKit khi mở TV: đang tắt</string>
     <string name="auto_hint">TV cần cho phép tDesKit "Hiện trên ứng dụng khác" thì mới tự hiện được.</string>
     <string name="auto_need">Hiện tTVKit khi mở TV: thiếu quyền</string>
-    <string name="auto_turn_on">Bật</string>
     <string name="auto_turn_off">Tắt</string>
     <string name="auto_grant">Cấp quyền</string>
     <string name="auto_test">Thử ngay</string>
@@ -38,7 +34,6 @@
     <string name="occasion_off">Không dùng – về màn hình của bạn</string>
     <string name="open_home">Mở màn hình chính tTVKit</string>
     <string name="use_home">Dùng làm màn hình chính</string>
-    <string name="stop_home">Thôi dùng làm màn hình chính</string>
     <string name="dream_on">Màn hình chờ: đang dùng tTVKit</string>
     <string name="dream_off">Màn hình chờ: chưa dùng tTVKit</string>
     <string name="need_adb">TV này chưa cho app đặt màn hình chờ. Trên máy tính, chạy tệp cai-dat.bat, hoặc chạy lệnh:</string>
@@ -70,8 +65,10 @@
     <string name="up_checking">Đang kiểm tra bản mới…</string>
     <string name="up_downloading">Đang tải bản mới… %1$d%%</string>
     <string name="up_installing">Đang cài bản mới…</string>
-    <string name="up_auto_on">Tự động cập nhật: đang bật</string>
-    <string name="up_auto_off">Tự động cập nhật: đang tắt</string>
+    <string name="up_auto">Tự động cập nhật</string>
+    <string name="sw_on">đang bật</string>
+    <string name="sw_off">đang tắt</string>
+    <string name="auto_keep">Đóng</string>
     <string name="up_latest">đã là bản mới nhất</string>
     <string name="up_none">chưa có bản phát hành</string>
     <string name="up_net">không tải được, kiểm tra mạng</string>

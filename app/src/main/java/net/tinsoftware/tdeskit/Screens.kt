@@ -362,59 +362,73 @@ class MainActivity : ServedActivity() {
         left.addView(ui.text(30, ui.body, 0xFFCBD5E1.toInt()).apply { setText(R.string.tagline) }, gap(10))
 
         val on = DreamSetting.active(this)
-        left.addView(ui.text(32, ui.bold, if (on) 0xFF4ADE80.toInt() else 0xFFFBBF24.toInt()).apply {
+        // đặt được thì trạng thái nằm ngay ở công tắc bên dưới
+        if (!DreamSetting.allowed(this)) left.addView(ui.text(32, ui.bold, if (on) 0xFF4ADE80.toInt() else 0xFFFBBF24.toInt()).apply {
             setText(if (on) R.string.dream_on else R.string.dream_off)
         }, gap(26))
 
         val buttons = ArrayList<View>()
-        fun add(label: String, act: () -> Unit) {
+        var tint = 0
+        var first = false
+        // mỗi nhóm chức năng một màu biểu tượng, cách nhau một khoảng; nền nút giữ chung để ô đang chọn luôn nổi nhất
+        fun group(color: Long) { tint = color.toInt(); first = buttons.isNotEmpty() }
+        fun add(icon: Int, label: String, sw: Int = -1, act: () -> Unit) {
             val i = buttons.size
-            val b = button(label) { focus = i; act() }
+            val b = button(label, icon, tint, sw) { focus = i; act() }
             b.setOnFocusChangeListener { _, f -> if (f) focus = i }
             buttons += b
-            left.addView(b, LinearLayout.LayoutParams(ui.px(700), ui.px(56)).apply { topMargin = ui.px(8) })
+            left.addView(b, LinearLayout.LayoutParams(ui.px(700), ui.px(56)).apply { topMargin = ui.px(if (buttons.size == 1) 26 else if (first) 20 else 8) })
+            first = false
         }
-        fun add(label: Int, act: () -> Unit) = add(getString(label), act)
-        add(R.string.preview) { startActivity(Intent(this, PreviewActivity::class.java)) }
-        add(R.string.join) { startActivity(Intent(this, JoinActivity::class.java)) }
+        fun add(icon: Int, label: Int, sw: Int = -1, act: () -> Unit) = add(icon, getString(label), sw, act)
+        group(0xFF60A5FA) // xem ngay
+        add(R.drawable.ic_tv, R.string.preview) { startActivity(Intent(this, PreviewActivity::class.java)) }
+        add(R.drawable.ic_presentation, R.string.join) { startActivity(Intent(this, JoinActivity::class.java)) }
+        group(0xFFFBBF24) // khi nào hiện, hiện gì
         if (DreamSetting.allowed(this)) {
-            if (on) add(R.string.restore_dream) { attempt { DreamSetting.restore(this) } }
-            else add(R.string.set_dream) { attempt { DreamSetting.set(this) } }
+            add(R.drawable.ic_moon, R.string.set_dream, if (on) 1 else 0) { attempt { if (on) DreamSetting.restore(this) else DreamSetting.set(this) } }
         }
         val vi = java.util.Locale.getDefault().language == "vi"
         val occ = Occasion.ALL.find { it.id == Store.config.occasion }
-        add(getString(R.string.occasion, occ?.let { if (vi) it.vi else it.en } ?: getString(R.string.occasion_none))) {
+        add(R.drawable.ic_sparkles, getString(R.string.occasion, occ?.let { if (vi) it.vi else it.en } ?: getString(R.string.occasion_none))) {
             val names = listOf(getString(R.string.occasion_off)) + Occasion.ALL.map { if (vi) it.vi else it.en }
             android.app.AlertDialog.Builder(this).setTitle(R.string.occasion_title).setItems(names.toTypedArray()) { _, i ->
                 Store.occasion(if (i == 0) "" else Occasion.ALL[i - 1].id)
                 startActivity(Intent(this, PreviewActivity::class.java))
             }.show()
         }
-        add(if (!AutoShow.on(this)) R.string.auto_off else if (AutoShow.allowed(this)) R.string.auto_on else R.string.auto_need) {
-            val on2 = AutoShow.on(this)
-            val b = android.app.AlertDialog.Builder(this).setTitle(R.string.auto_title).setMessage(AutoShow.status(this))
-            val turn = android.content.DialogInterface.OnClickListener { _, _ ->
-                AutoShow.set(this, !on2)
-                if (!on2 && !AutoShow.allowed(this)) askOverlay()
+        val auto = AutoShow.on(this)
+        val may = AutoShow.allowed(this)
+        add(R.drawable.ic_power, if (auto && !may) R.string.auto_need else R.string.auto_title, if (!auto) 0 else if (may) 1 else 2) {
+            if (auto && may) { AutoShow.set(this, false); render() }
+            else {
+                AutoShow.set(this, true)
+                render()
+                val b = android.app.AlertDialog.Builder(this).setTitle(R.string.auto_title).setMessage(AutoShow.status(this))
+                if (may) b.setPositiveButton(R.string.auto_test) { _, _ ->
+                    AutoShow.test(this)
+                    Toast.makeText(this, R.string.auto_testing, Toast.LENGTH_LONG).show()
+                    runCatching { startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                }.setNegativeButton(R.string.auto_keep, null)
+                else b.setPositiveButton(R.string.auto_grant) { _, _ -> askOverlay() }
+                    .setNeutralButton(R.string.auto_turn_off) { _, _ -> AutoShow.set(this, false); render() }
+                b.show()
             }
-            if (on2) b.setNeutralButton(R.string.auto_turn_off, turn) else b.setPositiveButton(R.string.auto_turn_on, turn)
-            if (on2 && !AutoShow.allowed(this)) b.setPositiveButton(R.string.auto_grant) { _, _ -> askOverlay() }
-            else if (on2) b.setPositiveButton(R.string.auto_test) { _, _ ->
-                AutoShow.test(this)
-                Toast.makeText(this, R.string.auto_testing, Toast.LENGTH_LONG).show()
-                runCatching { startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            }
-            b.show()
         }
-        add(R.string.open_home) { startActivity(Intent(this, HomeActivity::class.java)) }
-        if (HomeSetting.enabled(this)) add(R.string.stop_home) { attempt { HomeSetting.set(this, false) } }
-        else add(R.string.use_home) {
-            attempt { HomeSetting.set(this, true) }
-            Toast.makeText(this, R.string.home_hint, Toast.LENGTH_LONG).show()
+        group(0xFFC4B5FD) // màn hình chính
+        add(R.drawable.ic_house, R.string.open_home) { startActivity(Intent(this, HomeActivity::class.java)) }
+        val home = HomeSetting.enabled(this)
+        add(R.drawable.ic_layout_grid, R.string.use_home, if (home) 1 else 0) {
+            attempt { HomeSetting.set(this, !home) }
+            if (!home) Toast.makeText(this, R.string.home_hint, Toast.LENGTH_LONG).show()
         }
-        add(updateLabel()) { if (!Updater.busy) Updater.now(this) }
-        add(getString(if (Updater.autoOn(this)) R.string.up_auto_on else R.string.up_auto_off)) { Updater.setAuto(this, !Updater.autoOn(this)) }
-        if (WebServer.paired(this)) add(R.string.forget) { attempt { WebServer.forget(this) } }
+        group(0xFF4ADE80) // cập nhật
+        add(R.drawable.ic_refresh_cw, updateLabel()) { if (!Updater.busy) Updater.now(this) }
+        add(R.drawable.ic_cloud_download, R.string.up_auto, if (Updater.autoOn(this)) 1 else 0) { Updater.setAuto(this, !Updater.autoOn(this)); render() }
+        if (WebServer.paired(this)) {
+            group(0xFFF87171) // gỡ bỏ
+            add(R.drawable.ic_unplug, R.string.forget) { attempt { WebServer.forget(this) } }
+        }
         if (!on && !DreamSetting.allowed(this)) {
             left.addView(ui.text(24, ui.body, 0xFFCBD5E1.toInt()).apply {
                 setText(R.string.need_adb); setLineSpacing(0f, 1.2f)
@@ -473,15 +487,45 @@ class MainActivity : ServedActivity() {
         render()
     }
 
-    private fun button(label: String, act: () -> Unit) = ui.text(30, ui.bold).apply {
+    private fun button(label: String, icon: Int, tint: Int, sw: Int, act: () -> Unit) = ui.text(30, ui.bold).apply {
         text = label
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(ui.px(34), 0, ui.px(34), 0)
+        maxLines = 1
+        ellipsize = android.text.TextUtils.TruncateAt.END
+        setPadding(ui.px(24), 0, ui.px(24), 0)
+        setCompoundDrawables(getDrawable(icon)!!.mutate().apply { setBounds(0, 0, ui.px(32), ui.px(32)) }, null, null, null)
+        if (sw >= 0) contentDescription = label + ", " + getString(if (sw == 0) R.string.sw_off else R.string.sw_on)
+        compoundDrawablePadding = ui.px(20)
+        compoundDrawableTintList = android.content.res.ColorStateList(arrayOf(intArrayOf(android.R.attr.state_focused), intArrayOf()), intArrayOf(Color.WHITE, tint))
         background = focusable(ui, 16, 0xFF1E293B.toInt(), 0xFF2563EB.toInt())
+        if (sw >= 0) {
+            setPadding(ui.px(24), 0, ui.px(110), 0)
+            foreground = SwitchMark(ui, sw)
+        }
         isFocusable = true
         isFocusableInTouchMode = false
         setOnClickListener { act() }
     }
+}
+
+/** Công tắc ở mép phải một dòng: 0 tắt, 1 bật, 2 đã bật nhưng còn thiếu quyền. */
+private class SwitchMark(private val ui: Ui, private val state: Int) : android.graphics.drawable.Drawable() {
+    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    override fun draw(cv: android.graphics.Canvas) {
+        val w = ui.px(60).toFloat()
+        val h = ui.px(32).toFloat()
+        val r = h / 2
+        val x = bounds.right - ui.px(24) - w
+        val y = bounds.exactCenterY() - r
+        paint.color = longArrayOf(0xFF94A3B8, 0xFF22C55E, 0xFFF59E0B)[state].toInt()
+        cv.drawRoundRect(x, y, x + w, y + h, r, r, paint)
+        paint.color = Color.WHITE
+        cv.drawCircle(if (state == 0) x + r else x + w - r, y + r, r - ui.px(4), paint)
+    }
+    override fun setAlpha(a: Int) {}
+    override fun setColorFilter(f: android.graphics.ColorFilter?) {}
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
 }
 
 internal fun focusable(ui: Ui, radius: Int, normal: Int, focused: Int) = StateListDrawable().apply {
