@@ -390,6 +390,10 @@ class Preset(
             Preset("office", "Văn phòng", "Office", "board", listOf("month", "almanac", "countdown", "upcoming", "welcome"), true, true, true, false),
             Preset("shop", "Cửa hàng", "Shop", "center", listOf("welcome", "countdown", "wifi"), true, true, false, true),
             Preset("family", "Gia đình", "Family", "corner", listOf("month", "upcoming", "quote"), true, true, true, false),
+            Preset("hotel", "Khách sạn", "Hotel", "corner", listOf("welcome", "world", "wifi"), true, true, false, false),
+            Preset("cafe", "Quán cà phê", "Café", "center", listOf("quote", "wifi"), true, true, false, true),
+            Preset("class", "Lớp học", "Classroom", "board", listOf("week", "countdown", "upcoming", "quote"), true, true, false, false),
+            Preset("world", "Giờ thế giới", "World clock", "board", listOf("world", "month", "week", "quote"), true, true, false, false),
             Preset("almanac", "Lịch vạn niên", "Lunar almanac", "corner", listOf("almanac", "month"), true, true, true, false),
             Preset("oled", "Di chuyển (TV OLED)", "Moving (OLED TVs)", "float", emptyList(), true, true, true, false),
         )

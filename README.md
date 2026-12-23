@@ -12,9 +12,9 @@ Một APK, không cần tài khoản, không cần máy chủ, không quảng c�
 - **Màn hình chờ:** logo, tên, khẩu hiệu, màu; nền chuyển màu hoặc ảnh / video; đồng hồ, ngày dương – âm lịch, thời tiết;
   thông báo theo khung giờ và ngày; mã QR Wi-Fi khách hoặc liên kết; 4 bố cục (có bảng tin ba cột, và kiểu đổi chỗ liên tục cho TV OLED).
 - **Widget:** lời chào khách, lịch tháng, lịch tuần, lịch vạn niên, đếm ngược, ngày lễ và ngày riêng sắp tới, trích dẫn, giờ thế giới, QR kết nối Wi-Fi; thông báo dạng chữ chạy.
-- **Bố cục mẫu:** tối giản, lễ tân, phòng họp, văn phòng, cửa hàng, gia đình, lịch vạn niên, di chuyển. Đang xem màn hình thì bấm **trái / phải** trên remote để chuyển; vòng chuyển có *Bản của bạn* để quay về màn hình đã soạn.
+- **Bố cục mẫu:** tối giản, lễ tân, phòng họp, văn phòng, cửa hàng, gia đình, khách sạn, quán cà phê, lớp học, giờ thế giới, lịch vạn niên, di chuyển. Đang xem màn hình thì bấm **trái / phải** trên remote để chuyển; vòng chuyển có *Bản của bạn* để quay về màn hình đã soạn.
 - **Kiểu dáng:** 6 bộ phông, 10 bộ màu, 9 họa tiết nền; đồng hồ số, kim, đèn LED, thẻ lật.
-- **Mẫu dịp lễ:** sinh nhật, năm mới, Tết, Giáng sinh, phụ nữ 8/3 – 20/10, nhà giáo 20/11, khai trương, đám cưới, đón khách, khuyến mãi. Mỗi mẫu có lời chúc cỡ lớn, màu, họa tiết, hiệu ứng
+- **Mẫu dịp lễ:** sinh nhật, năm mới, Tết, Trung thu, Giáng sinh, phụ nữ 8/3 – 20/10, nhà giáo 20/11, khai trương, đám cưới, đón khách, khuyến mãi. Mỗi mẫu có lời chúc cỡ lớn, màu, họa tiết, hiệu ứng
   (pháo hoa, cánh hoa, bong bóng, pháo giấy, trái tim, tuyết); năm mới, Tết và Giáng sinh có đếm ngược. Chọn trên TV hoặc trang tùy chỉnh; bỏ mẫu là về đúng màn hình trước đó.
 - **Nhạc nền:** các bài MP3, M4A, OGG, FLAC, WAV gửi lên TV, phát lần lượt rồi lặp lại, chỉnh được âm lượng.
 - **Video khổ lớn:** video chiếm cả màn hình và lặp lại, tên và giờ thu nhỏ ở đáy, mở hoặc tắt tiếng. Dùng tệp video trên TV, hoặc dán liên kết YouTube

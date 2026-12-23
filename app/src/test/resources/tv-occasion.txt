@@ -4,6 +4,8 @@ occ|newyear|vi|Năm mới|New Year|greet|gradient|stars|poster|fireworks|#FBBF24
 occ|newyear|en|Năm mới|New Year|greet|gradient|stars|poster|fireworks|#FBBF24|#020617|#1E293B|#F8FAFC|#FDE68A|Happy New Year {year}|Health, happiness and success|true
 occ|tet|vi|Tết Nguyên đán|Lunar New Year|greet|gradient|blossom|hand|petals|#FACC15|#7F1D1D|#B91C1C|#FEF9C3|#FDE047|Chúc mừng năm mới|Xuân {tet} – An khang thịnh vượng|true
 occ|tet|en|Tết Nguyên đán|Lunar New Year|greet|gradient|blossom|hand|petals|#FACC15|#7F1D1D|#B91C1C|#FEF9C3|#FDE047|Happy Lunar New Year|Peace, prosperity and good fortune|true
+occ|midautumn|vi|Tết Trung thu|Mid-Autumn|greet|gradient|stars|hand|petals|#FBBF24|#020617|#1E293B|#F8FAFC|#FDE68A|Vui Tết Trung thu|Trăng tròn sum vầy, nhà nhà ấm áp|false
+occ|midautumn|en|Tết Trung thu|Mid-Autumn|greet|gradient|stars|hand|petals|#FBBF24|#020617|#1E293B|#F8FAFC|#FDE68A|Happy Mid-Autumn|Full moon, warm hearts, together again|false
 occ|noel|vi|Giáng sinh|Christmas|greet|gradient|stars|hand|snow|#F87171|#022C22|#166534|#F0FDF4|#FECACA|Giáng sinh an lành|Chúc bạn và gia đình một mùa lễ ấm áp|true
 occ|noel|en|Giáng sinh|Christmas|greet|gradient|stars|hand|snow|#F87171|#022C22|#166534|#F0FDF4|#FECACA|Merry Christmas|Warm wishes to you and your family|true
 occ|women|vi|Phụ nữ 8/3, 20/10|Women's Day|greet|gradient|blossom|hand|hearts|#F9A8D4|#500724|#BE185D|#FDF2F8|#FBCFE8|Chúc mừng ngày Phụ nữ|Luôn xinh đẹp, hạnh phúc và thành công|false

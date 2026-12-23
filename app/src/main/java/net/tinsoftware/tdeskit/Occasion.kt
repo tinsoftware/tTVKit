@@ -31,6 +31,8 @@ class Occasion(
                 "Chúc mừng năm mới {year}", "Sức khỏe – Thành công – Hạnh phúc", "Happy New Year {year}", "Health, happiness and success", true),
             Occasion("tet", "Tết Nguyên đán", "Lunar New Year", "tet", "hand", "blossom", "petals",
                 "Chúc mừng năm mới", "Xuân {tet} – An khang thịnh vượng", "Happy Lunar New Year", "Peace, prosperity and good fortune", true),
+            Occasion("midautumn", "Tết Trung thu", "Mid-Autumn", "night", "hand", "stars", "petals",
+                "Vui Tết Trung thu", "Trăng tròn sum vầy, nhà nhà ấm áp", "Happy Mid-Autumn", "Full moon, warm hearts, together again"),
             Occasion("noel", "Giáng sinh", "Christmas", "noel", "hand", "stars", "snow",
                 "Giáng sinh an lành", "Chúc bạn và gia đình một mùa lễ ấm áp", "Merry Christmas", "Warm wishes to you and your family", true),
             Occasion("women", "Phụ nữ 8/3, 20/10", "Women's Day", "rose", "hand", "blossom", "hearts",
