@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>tTVKit</title>
+<style>
+@font-face{font-family:"Chakra Petch";src:url(/font/head.ttf);font-display:swap}
+@font-face{font-family:"Exo 2";src:url(/font/body.ttf);font-display:swap}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:#F1F5F9;color:#334155;font:17px/1.5 "Exo 2",system-ui,sans-serif}
+header{background:#0F172A;color:#fff;padding:22px 20px 24px;border-bottom:4px solid var(--a,#2563EB)}
+header p{margin:0;color:#CBD5E1}h1{font:600 26px/1.25 "Chakra Petch",sans-serif;margin:0}
+main{max-width:520px;margin:0 auto;padding:18px 16px 50px}
+section{background:#fff;border:1px solid #E2E8F0;border-radius:14px;padding:18px;margin-bottom:16px}
+h2{font:600 20px "Chakra Petch",sans-serif;color:#0F172A;margin:0 0 6px}
+label{display:block;font-weight:600;color:#0F172A;margin:12px 0 4px}
+input,textarea{width:100%;font:inherit;color:#0F172A;background:#fff;border:1px solid #94A3B8;border-radius:10px;padding:11px 12px}
+button{font:600 17px "Exo 2",sans-serif;width:100%;min-height:50px;border-radius:10px;border:1px solid #2563EB;background:#2563EB;color:#fff;margin-top:14px;cursor:pointer}
+button.s{background:#fff;color:#1D4ED8}button:disabled{opacity:.55}
+:focus-visible{outline:3px solid #60A5FA;outline-offset:1px}
+#pic{display:block;max-width:100%;max-height:260px;border-radius:10px;margin-top:12px}
+.m{margin:12px 0 0;font-weight:600;color:#15803D}.m.e{color:#DC2626}
+</style>
+</head>
+<body>
+<header><p id="co"></p><h1 id="ti"></h1></header>
+<main>
+<section id="off" hidden><h2 data-t="off"></h2><p data-t="offHint" style="margin:0"></p></section>
+<section id="jo" hidden><h2 id="wt"></h2><form id="jf"><label for="jn" data-t="jn"></label><input id="jn" maxlength="60" autocomplete="name" required>
+<button data-t="join"></button><p class="m" id="jm" role="status"></p></form></section>
+<section id="se" hidden><h2 data-t="wish"></h2><form id="sf"><label for="n" data-t="n"></label><input id="n" maxlength="40" autocomplete="name">
+<label for="x" data-t="x"></label><textarea id="x" rows="4" maxlength="200"></textarea>
+<img id="pic" alt="" hidden><input type="file" id="f" accept="image/*" hidden><button type="button" class="s" id="pk" data-t="pick"></button>
+<button id="go" data-t="send"></button><p class="m" id="sm" role="status"></p></form></section>
+</main>
+<script>
+"use strict";
+const T={vi:{off:"Hiện chưa nhận lời chúc",offHint:"Ban tổ chức chưa mở hoặc đã đổi mã. Hãy quét lại mã đang hiện trên TV.",jn:"Họ tên của bạn",join:"Tham gia vòng quay",joined:"Bạn đã có tên trong vòng quay. Chúc may mắn!",won:"Bạn đã trúng thưởng rồi.",wish:"Gửi lời chúc lên TV",n:"Tên của bạn",x:"Lời chúc",pick:"Chọn hoặc chụp ảnh",repick:"Đổi ảnh khác",send:"Gửi",sent:"Đã gửi. Lời chúc sẽ hiện sau khi ban tổ chức duyệt.",sentA:"Đã gửi. Lời chúc sắp hiện trên TV.",empty:"Hãy viết vài chữ hoặc chọn một ảnh.",slow:"Bạn gửi hơi nhanh. Chờ vài giây rồi gửi lại.",full:"Đã nhận đủ lời chúc của bạn. Chờ ban tổ chức duyệt bớt rồi gửi tiếp.",bad:"Không đọc được ảnh này. Chọn ảnh khác.",lost:"Không thấy TV. Kiểm tra bạn đang dùng cùng Wi-Fi với TV.",ti:"Gửi lời chúc",wt:"Vòng quay may mắn"},
+en:{off:"Not accepting wishes right now",offHint:"The host has not opened this yet, or the code has changed. Scan the code on the TV again.",jn:"Your full name",join:"Join the draw",joined:"You are in the draw. Good luck!",won:"You have already won.",wish:"Send a wish to the TV",n:"Your name",x:"Your wish",pick:"Choose or take a photo",repick:"Change photo",send:"Send",sent:"Sent. It will appear once the host approves it.",sentA:"Sent. It will appear on the TV shortly.",empty:"Write a few words or choose a photo.",slow:"That was quick. Wait a few seconds and try again.",full:"The host has several of your wishes to review. Try again later.",bad:"This photo could not be read. Choose another one.",lost:"TV not found. Check that you are on the same Wi-Fi as the TV.",ti:"Send a wish",wt:"Lucky draw"}};
+const $=i=>document.getElementById(i),k=new URLSearchParams(location.search).get("k")||"";
+let L="vi",blob=null;const t=x=>T[L][x];
+const msg=(e,x,bad)=>{$(e).textContent=x;$(e).className=bad?"m e":"m"};
+async function load(){let j;try{j=await(await fetch("/g/info?k="+encodeURIComponent(k))).json()}catch(e){j={open:false,lang:"vi"}}
+  L=T[j.lang]?j.lang:"vi";document.documentElement.lang=L;document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));
+  $("co").textContent=j.company||"";$("ti").textContent=j.title||t("ti");$("wt").textContent=j.wheel||t("wt");if(/^#[0-9A-Fa-f]{6}$/.test(j.accent||""))document.documentElement.style.setProperty("--a",j.accent);
+  $("off").hidden=j.open;$("se").hidden=!j.open;$("jo").hidden=!j.join}
+async function post(p,q,body){let r;try{r=await fetch(p+"?"+new URLSearchParams({k,...q}),{method:"POST",body})}catch(e){throw new Error(t("lost"))}
+  const j=await r.json().catch(()=>({}));if(r.ok)return j;
+  if(r.status===403){load();throw new Error(t("off"))}throw new Error(T[L][j.error]||(r.status===415?t("bad"):r.status===429?t("slow"):j.error||r.status))}
+$("jf").onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{await post("/g/join",{name:$("jn").value});msg("jm",t("joined"))}catch(x){msg("jm",x.message,1)}b.disabled=false};
+$("pk").onclick=()=>$("f").click();
+$("f").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const u=URL.createObjectURL(f);
+  try{const i=new Image();i.src=u;await i.decode();const s=Math.min(1,1600/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(i.naturalWidth*s));c.height=Math.max(1,Math.round(i.naturalHeight*s));
+    const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.85));
+    $("pic").src=c.toDataURL("image/jpeg",.6);$("pic").hidden=false;$("pk").textContent=t("repick");msg("sm","")}catch(x){msg("sm",t("bad"),1)}finally{URL.revokeObjectURL(u)}};
+$("sf").onsubmit=async e=>{e.preventDefault();const text=$("x").value.trim();if(!text&&!blob)return msg("sm",t("empty"),1);$("go").disabled=true;
+  try{const j=await post("/g/send",{name:$("n").value,text},blob||undefined);msg("sm",t(j.auto?"sentA":"sent"));$("x").value="";blob=null;$("pic").hidden=true;$("pk").textContent=t("pick")}catch(x){msg("sm",x.message,1)}$("go").disabled=false};
+load();
+</script>
+</body>
+</html>

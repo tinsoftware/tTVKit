@@ -17,7 +17,7 @@ class WidgetsTest {
         golden.readText().split("\n@ ").map { it.removePrefix("@ ").split("\n") }.forEach { b ->
             val n = b[0].split(' ').map { it.toInt() }
             val c = Config.from(JSONObject(b[1]))
-            val r = Widgets.build(c, Widgets.Now(Widgets.Date(n[0], n[1], n[2]), n[3], n[4]), Widgets.Wx("29°", "TP. Hồ Chí Minh · Ít mây", "cloud-sun"))
+            val r = Widgets.build(c, Widgets.Now(Widgets.Date(n[0], n[1], n[2]), n[3], n[4]), Widgets.Wx("29°", "TP. Hồ Chí Minh · Ít mây", "cloud-sun"), extra(JSONObject(b[1]).optJSONObject("_x")))
             made.append("@ ").append(b[0]).append('\n').append(b[1]).append('\n')
             r.ops.forEach { made.append(it).append('\n') }
             made.append("dropped ").append(r.dropped.joinToString(",")).append('\n')
@@ -25,6 +25,13 @@ class WidgetsTest {
         if (System.getenv("TV_GOLDEN") == "write") golden.writeText(made.toString())
         assertEquals(golden.readText(), made.toString())
     }
+
+    /** Phần đổi liên tục của mẫu, để trong khóa "_x" (cấu hình bỏ qua khóa lạ). */
+    private fun extra(j: JSONObject?): Widgets.Extra = if (j == null) Widgets.Extra() else Widgets.Extra(
+        j.optJSONObject("fx")?.let { f -> f.keys().asSequence().associateWith { f.getDouble(it) } } ?: emptyMap(), j.optString("fxDate"),
+        if (j.has("timer")) j.getInt("timer") else null, j.optString("timerName"),
+        if (j.has("a")) intArrayOf(j.getInt("a"), j.getInt("b")) else null, j.optString("teamA"), j.optString("teamB"),
+        j.optString("guest"), j.optString("queue"), j.optString("counter"), j.optInt("tick"))
 
     /** Lõi không dùng cơ sở dữ liệu múi giờ (PC không có) nên đối chiếu quy tắc giờ mùa hè với Java. */
     @Test fun worldClock() {

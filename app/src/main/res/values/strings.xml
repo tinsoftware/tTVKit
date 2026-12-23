@@ -10,6 +10,7 @@
     <string name="preview">Hiện màn hình tTVKit</string>
     <string name="set_dream">Đặt làm màn hình chờ</string>
     <string name="restore_dream">Khôi phục màn hình chờ cũ</string>
+    <string name="by_schedule">Màn hình đang theo lịch phát. Muốn đổi tay thì tắt lịch phát trên PC hoặc trang tùy chỉnh.</string>
     <string name="auto_title">Hiện tTVKit khi mở TV</string>
     <string name="auto_on">Hiện tTVKit khi mở TV: đang bật</string>
     <string name="auto_off">Hiện tTVKit khi mở TV: đang tắt</string>

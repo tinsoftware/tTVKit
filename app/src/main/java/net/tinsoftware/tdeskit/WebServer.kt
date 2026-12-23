@@ -80,7 +80,7 @@ object WebServer {
         if (users++ > 0) return
         val s = runCatching { ServerSocket(PORT) }.getOrElse { runCatching { ServerSocket(0) }.getOrNull() } ?: return
         socket = s
-        val pool = ThreadPoolExecutor(0, 16, 20, TimeUnit.SECONDS, SynchronousQueue())
+        val pool = ThreadPoolExecutor(0, 48, 20, TimeUnit.SECONDS, SynchronousQueue())
         Thread({
             while (!s.isClosed) {
                 val c = runCatching { s.accept() }.getOrNull() ?: continue
@@ -223,6 +223,15 @@ object WebServer {
             "/" -> return send(out, 200, "text/html; charset=utf-8", ctx.assets.open("web.html").readBytes())
             "/font/head.ttf" -> return send(out, 200, "font/ttf", ctx.assets.open("fonts/ChakraPetch-SemiBold.ttf").readBytes())
             "/font/body.ttf" -> return send(out, 200, "font/ttf", ctx.assets.open("fonts/Exo2-Regular.ttf").readBytes())
+            // trang cho khách: không cần PIN, chỉ mở khi đã bật nhận và đúng mã trong QR
+            "/g" -> return send(out, 200, "text/html; charset=utf-8", ctx.assets.open("guest.html").readBytes())
+            "/g/info" -> {
+                val c = Store.shown
+                val on = Live.open && r.query["k"] == Live.key
+                return send(out, 200, JSONObject().put("open", on).put("lang", c.lang).put("accent", c.accent)
+                    .put("company", if (on) c.company else "").put("title", if (on) Live.wallTitle else "").put("join", on && Live.join).put("wheel", if (on) Live.title else ""))
+            }
+            "/g/send", "/g/join" -> return guest(r, from.hostAddress ?: "", out)
             "/api/who" -> return send(out, 200, JSONObject().put("app", "tDesKit-TV").put("version", BuildConfig.VERSION_NAME).put("name", tvName(ctx)).put("id", idOf(token)))
             "/api/login" -> return send(out, 200, JSONObject().put("token", login(r.json().optString("pin"))))
         }
@@ -239,15 +248,31 @@ object WebServer {
                 }))
                 .put("widgets", JSONArray(Widgets.ALL))
                 .put("cities", JSONArray(Widgets.CITIES.map { JSONObject().put("id", it.id).put("vi", it.vi).put("en", it.en) }))
-                .put("presets", JSONArray(Preset.ALL.map { JSONObject().put("vi", it.vi).put("en", it.en).put("set", it.toJson()) }))
+                .put("presets", JSONArray(Preset.ALL.map { JSONObject().put("id", it.id).put("vi", it.vi).put("en", it.en).put("set", it.toJson()) }))
                 .put("fonts", JSONArray(Decor.FONTS)).put("clocks", JSONArray(Decor.CLOCKS)).put("backs", JSONArray(Decor.BACKS))
                 .put("themes", JSONArray(Decor.THEMES.map { JSONObject().put("vi", it.vi).put("en", it.en).put("set", JSONObject()
                     .put("accent", it.accent).put("color1", it.color1).put("color2", it.color2).put("textColor", it.text).put("clockColor", it.clock)) }))
                 .put("occasions", JSONArray(Occasion.ALL.map { JSONObject().put("id", it.id).put("vi", it.vi).put("en", it.en) }))
                 .put("effects", JSONArray(Occasion.EFFECTS))
                 .put("songs", JSONArray(Store.songs().map { JSONObject().put("name", it.name).put("size", it.length()) }))
+                .put("banks", JSONArray(Bank.ALL.map { JSONObject().put("bin", it.first).put("name", it.second) }))
                 .put("free", Store.usable())
                 .put("apps", JSONArray(Apps.list(ctx).map { JSONObject().put("pkg", it.pkg).put("label", it.label) })))
+            "GET /api/live" -> send(out, 200, Live.state())
+            "GET /api/live/items" -> send(out, 200, JSONObject().put("items", JSONArray(Live.items)))
+            "GET /api/live/photo" -> file(out, Live.photo(r.query["id"]?.toIntOrNull() ?: 0), "image/jpeg")
+            "POST /api/live" -> {
+                val j = r.json()
+                try { Live.act(j) } catch (e: Live.Bad) { throw Http(e.code, e.message ?: "") }
+                val op = j.optString("op")
+                if (op == "spin" || op == "call" || op == "show" && Live.mode.isNotEmpty()) preview(ctx)
+                send(out, 200, Live.state())
+            }
+            // báo hết món: chỉ sửa thực đơn, không đụng phần khác của hồ sơ
+            "POST /api/menu" -> {
+                Store.save(Config.from(Store.config.toJson().put("menu", r.json().getString("menu"))))
+                send(out, 200, ok)
+            }
             "PUT /api/config" -> {
                 Store.save(Config.from(r.json()))
                 send(out, 200, ok)
@@ -318,8 +343,7 @@ object WebServer {
             }
             "POST /api/sync" -> send(out, 200, ok.put("updated", Net.sync(ctx, true)))
             "POST /api/preview" -> {
-                ctx.startActivity(Intent(ctx, PreviewActivity::class.java)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                preview(ctx)
                 send(out, 200, ok)
             }
             // cập nhật app
@@ -364,6 +388,42 @@ object WebServer {
             }
             else -> throw Http(404, "not found")
         }
+    }
+
+    private fun preview(ctx: Context) = ctx.startActivity(Intent(ctx, PreviewActivity::class.java)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+
+    /** Lời chúc (ảnh nằm trong thân yêu cầu, có thể trống) hoặc tên vào vòng quay. */
+    private fun guest(r: Req, ip: String, out: OutputStream) {
+        if (r.method != "POST") throw Http(405, "method")
+        if (r.len > 6_000_000) throw Http(413, "too large")
+        val k = r.query["k"] ?: ""
+        val name = r.query["name"] ?: ""
+        try {
+            if (r.path == "/g/join") Live.join(k, ip, name)
+            else {
+                // đọc xong ảnh trước, không giữ khóa của Live trong lúc chờ mạng
+                val b = if (r.len > 0) { if (!Live.open) throw Http(403, "closed"); r.body.readBytes() } else null
+                Live.send(k, ip, name, r.query["text"] ?: "") { f -> b != null && picture(b, f) }
+            }
+        } catch (e: Live.Bad) {
+            throw Http(e.code, e.message ?: "")
+        }
+        send(out, 200, JSONObject().put("ok", true).put("auto", Live.auto))
+    }
+
+    /** Vẽ lại ảnh khách gửi thành JPEG mới: bỏ mọi thứ không phải điểm ảnh (vị trí chụp, dữ liệu lạ). */
+    private fun picture(b: ByteArray, to: File): Boolean {
+        if (Store.usable() < Store.MIN_FREE) throw Http(507, "disk")
+        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(b, 0, b.size, o)
+        if (o.outWidth !in 1..6000 || o.outHeight !in 1..6000) throw Http(415, "image")
+        var s = 1
+        while (maxOf(o.outWidth, o.outHeight) / s > 1600) s *= 2
+        val bmp = BitmapFactory.decodeByteArray(b, 0, b.size, BitmapFactory.Options().apply { inSampleSize = s }) ?: throw Http(415, "image")
+        to.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, it) }
+        bmp.recycle()
+        return true
     }
 
     /** Tên người dùng đặt cho TV, để tDesKit liệt kê các TV đã ghép. */

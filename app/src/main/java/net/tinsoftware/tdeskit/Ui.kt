@@ -63,9 +63,13 @@ class Ui(val ctx: Context, set: String = "tech") {
             )
             // khai báo bảng mã (ECI) làm vài máy quét cũ không đọc được – chỉ thêm khi thật sự có dấu
             if (content.any { it.code > 126 }) hints[EncodeHintType.CHARACTER_SET] = "UTF-8"
-            val m = QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, size, size, hints)
-            val px = IntArray(m.width * m.height) { if (m.get(it % m.width, it / m.width)) Color.BLACK else Color.WHITE }
-            return Bitmap.createBitmap(px, m.width, m.height, Bitmap.Config.RGB_565)
+            // Mỗi ô của mã là số điểm ảnh nguyên và ảnh không nhỏ hơn [size], không chừa lề: nơi vẽ thu về đúng khung.
+            // Để thư viện tự canh thì mã dài (chuyển khoản) lọt thỏm giữa khung trắng.
+            val m = QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, 1, 1, hints)
+            val k = (size + m.width - 1) / m.width
+            val n = m.width * k
+            val px = IntArray(n * n) { if (m.get(it % n / k, it / n / k)) Color.BLACK else Color.WHITE }
+            return Bitmap.createBitmap(px, n, n, Bitmap.Config.RGB_565)
         }
 
         /** Đọc ảnh đã thu nhỏ vừa đủ phủ khung – ảnh rất lớn không làm hết bộ nhớ TV. */

@@ -9,6 +9,7 @@
     <string name="preview">Show the tTVKit screen</string>
     <string name="set_dream">Set as screensaver</string>
     <string name="restore_dream">Restore previous screensaver</string>
+    <string name="by_schedule">The screen is following its schedule. Turn the schedule off on the PC or the customize page to switch by hand.</string>
     <string name="auto_title">Show tTVKit when the TV turns on</string>
     <string name="auto_on">Show tTVKit when the TV turns on: yes</string>
     <string name="auto_off">Show tTVKit when the TV turns on: no</string>

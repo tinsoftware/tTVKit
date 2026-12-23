@@ -45,7 +45,7 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
 
     private val digital = c.clockStyle == "digital"
     private val clock = ui.shadow(ui.text(digitalSize(c), ui.head, Color.parseColor(c.clockColor))).apply { maxLines = 1 }
-    private val drawn = if (digital) null else ClockView(ctx, ui, c, drawnSize(c), if (c.layout == "board" || small(c)) 620 else 1080)
+    private val drawn = if (digital) null else ClockView(ctx, ui, c, drawnSize(c), if (wideLayout(c) || small(c)) 620 else 1080)
     /** Chữ số rộng nhất – phải khai báo trước init vì tick() đầu tiên đã dùng. */
     private val wide by lazy { (0..9).maxByOrNull { clock.paint.measureText("$it") }.toString() }
     private val date = ui.shadow(ui.text(40, ui.bold, ink))
@@ -66,10 +66,11 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
     private var foot: View? = null
     private var floating: View? = null
     private var ticks = 0
+    private val plan = Schedule.now(Store.config, now())
     private var noticeText: String? = null
     private var run: ObjectAnimator? = null
     /** Có cột widget bên phải thì phần còn lại thu về bên trái. */
-    private val panel = Widgets.active(c) && c.layout != "board"
+    private val panel = Widgets.active(c) && !wideLayout(c)
     private val widgets = if (Widgets.active(c)) WidgetsView(ctx, ui, c) else null
 
     init {
@@ -87,7 +88,7 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
         when (c.layout) {
             "center" -> center()
             "float" -> float()
-            "board" -> board()
+            "board", "menu" -> board()
             "greet" -> greet()
             "video" -> video()
             else -> corner()
@@ -332,6 +333,8 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
 
     private fun tick() {
         val t = now()
+        // tới giờ đổi màn hình theo lịch phát: dựng lại
+        if (ticks > 0 && ticks % 5 == 0 && Schedule.now(Store.config, t) != plan) return Store.changed()
         val h = t.get(Calendar.HOUR_OF_DAY)
         val m = t.get(Calendar.MINUTE)
         if (drawn != null) drawn.update(t) else {
@@ -351,7 +354,7 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
         widgets?.let { v ->
             val s = w?.let { Sky.of(it.symbol, c.lang) }
             v.update(t, Widgets.Wx(w?.let { "${it.temp}°" } ?: "–°",
-                listOf(c.place, s?.second ?: "").filter { it.isNotEmpty() }.joinToString(" · "), ""), s?.first ?: R.drawable.ic_cloud)
+                listOf(c.place, s?.second ?: "").filter { it.isNotEmpty() }.joinToString(" · "), ""), s?.first ?: R.drawable.ic_cloud, Live.extra(t))
         }
         weather.visibility = if (w == null || widgets != null || video) View.GONE else View.VISIBLE
         if (w != null) {
@@ -448,15 +451,17 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
         /** Khung YouTube 16:9; phần còn lại của màn hình (gần 200) cho dải chữ bên dưới. */
         const val YT_W = 1568
 
+        /** Tên và giờ thu vào một dải trên cùng, bên dưới là widget hoặc thực đơn. */
+        fun wideLayout(c: Config) = c.layout == "board" || c.layout == "menu"
         fun small(c: Config) = c.layout == "greet" || c.layout == "video"
 
         fun digitalSize(c: Config): Int {
-            val n = when (c.layout) { "board" -> 96; "greet" -> 76; "video" -> 56; "float" -> 150; else -> 170 }
+            val n = when (c.layout) { "board", "menu" -> 96; "greet" -> 76; "video" -> 56; "float" -> 150; else -> 170 }
             return if (!c.clockSec) n else if (c.clock24) n * 85 / 100 else n * 66 / 100
         }
 
         fun drawnSize(c: Config) = when (c.layout) {
-            "board" -> if (c.clockStyle == "analog") 118 else 108
+            "board", "menu" -> if (c.clockStyle == "analog") 118 else 108
             "greet" -> if (c.clockStyle == "analog") 150 else 100
             "video" -> 74
             "float" -> if (c.clockStyle == "analog") 300 else 200
@@ -472,19 +477,19 @@ class WidgetsView(ctx: Context, private val ui: Ui, private val c: Config) : Vie
     private val ink = Color.parseColor(c.textColor)
     private var key = ""
     private var icon = 0
-    private var qrText = ""
-    private var qr: android.graphics.Bitmap? = null
+    private val qrs = HashMap<String, android.graphics.Bitmap?>()
+    private val smooth = Paint(Paint.FILTER_BITMAP_FLAG)
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val tp = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
 
-    fun update(t: Calendar, wx: Widgets.Wx, iconRes: Int) {
+    fun update(t: Calendar, wx: Widgets.Wx, iconRes: Int, x: Widgets.Extra) {
         val now = Widgets.Now(Widgets.Date(t.get(Calendar.YEAR), t.get(Calendar.MONTH) + 1, t.get(Calendar.DAY_OF_MONTH)),
             t.get(Calendar.HOUR_OF_DAY) * 60 + t.get(Calendar.MINUTE), t.timeZone.getOffset(t.timeInMillis) / 60000)
-        val k = "${now.date} ${now.minute} ${now.offset} ${wx.temp} ${wx.sky} $iconRes"
+        val k = "${now.date} ${now.minute} ${now.offset} ${wx.temp} ${wx.sky} $iconRes ${x.fxDate} ${x.fx.size} ${x.timer} ${x.timerName} ${x.score?.joinToString()} ${x.teamA}|${x.teamB} ${x.guest} ${x.queue} ${x.counter} " + (if (c.layout == "menu") x.tick else 0)
         if (k == key) return
         key = k
         icon = iconRes
-        ops = Widgets.build(c, now, wx).ops
+        ops = Widgets.build(c, now, wx, x).ops
         invalidate()
     }
 
@@ -497,8 +502,9 @@ class WidgetsView(ctx: Context, private val ui: Ui, private val c: Config) : Vie
             }
             'i' -> context.getDrawable(icon)?.apply { setBounds(ui.px(o.x), ui.px(o.y), ui.px(o.x + o.w), ui.px(o.y + o.h)); draw(cv) }
             'q' -> {
-                if (o.text != qrText) { qrText = o.text; qr = runCatching { Ui.qrBitmap(o.text, ui.px(o.w)) }.getOrNull() }
-                qr?.let { cv.drawBitmap(it, null, android.graphics.Rect(ui.px(o.x), ui.px(o.y), ui.px(o.x + o.w), ui.px(o.y + o.h)), null) }
+                if (qrs.size > 8) qrs.clear()
+                qrs.getOrPut(o.text) { runCatching { Ui.qrBitmap(o.text, ui.px(o.w)) }.getOrNull() }
+                    ?.let { cv.drawBitmap(it, null, android.graphics.Rect(ui.px(o.x), ui.px(o.y), ui.px(o.x + o.w), ui.px(o.y + o.h)), smooth) }
             }
             else -> if (o.text.isNotEmpty()) {
                 tp.typeface = when (o.font) { 'h' -> ui.head; 'b' -> ui.bold; else -> ui.body }

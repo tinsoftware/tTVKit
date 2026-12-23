@@ -11,7 +11,9 @@ Một APK, không cần tài khoản, không cần máy chủ, không quảng c�
 
 - **Màn hình chờ:** logo, tên, khẩu hiệu, màu; nền chuyển màu hoặc ảnh / video; đồng hồ, ngày dương – âm lịch, thời tiết;
   thông báo theo khung giờ và ngày; mã QR Wi-Fi khách hoặc liên kết; 4 bố cục (có bảng tin ba cột, và kiểu đổi chỗ liên tục cho TV OLED).
-- **Widget:** lời chào khách, lịch tháng, lịch tuần, lịch vạn niên, đếm ngược, ngày lễ và ngày riêng sắp tới, trích dẫn, giờ thế giới, QR kết nối Wi-Fi; thông báo dạng chữ chạy.
+- **Widget:** lời chào khách, lịch tháng, lịch tuần, lịch vạn niên, đếm ngược, ngày lễ và ngày riêng sắp tới, trích dẫn, giờ thế giới, QR kết nối Wi-Fi, sinh nhật nhân viên, lịch phòng họp, QR chuyển khoản (VietQR), tỷ giá và giá vàng, đếm giờ, bảng tỉ số, QR gửi lời chúc, số đang gọi; thông báo dạng chữ chạy.
+- **Thực đơn, bảng giá:** gõ hoặc dán từ Excel, tự chia cột và lật trang; báo *Hết* món nào thì TV đổi ngay.
+- **Lịch phát:** đúng giờ, đúng ngày thì tự đổi sang thực đơn, video, bố cục hay mẫu dịp lễ khác rồi tự về; có thể cho tự đổi mẫu theo Tết, Giáng sinh… Cấu hình gốc không bị sửa.
 - **Bố cục mẫu:** tối giản, lễ tân, phòng họp, văn phòng, cửa hàng, gia đình, khách sạn, quán cà phê, lớp học, giờ thế giới, lịch vạn niên, di chuyển. Đang xem màn hình thì bấm **trái / phải** trên remote để chuyển; vòng chuyển có *Bản của bạn* để quay về màn hình đã soạn.
 - **Kiểu dáng:** 6 bộ phông, 10 bộ màu, 9 họa tiết nền; đồng hồ số, kim, đèn LED, thẻ lật.
 - **Mẫu dịp lễ:** sinh nhật, năm mới, Tết, Trung thu, Giáng sinh, phụ nữ 8/3 – 20/10, nhà giáo 20/11, khai trương, đám cưới, đón khách, khuyến mãi. Mỗi mẫu có lời chúc cỡ lớn, màu, họa tiết, hiệu ứng
@@ -21,6 +23,10 @@ Một APK, không cần tài khoản, không cần máy chủ, không quảng c�
   (trình phát nhúng của YouTube: cần Internet, có thể có quảng cáo, không phát được video bị chặn nhúng; tùy dòng TV).
 - **Hiện tTVKit khi mở TV** (tắt sẵn, bật trong bảng chọn trên TV): TV khởi động hoặc ngủ rồi bật lại thì tTVKit tự hiện, kể cả TV không cho đổi màn hình chính.
   Cần quyền *Hiện trên ứng dụng khác* (`cai-dat.bat` cấp sẵn); một số hãng còn có mục tự khởi chạy riêng phải bật. Bấm vào mục này trong bảng chọn để xem đang vướng ở đâu (thiếu quyền, TV chưa báo bật, bị chặn) và *Thử ngay*. Phần chạy nền chỉ chờ TV bật, không mở cổng mạng.
+- **Sự kiện** (chiếu kín màn hình, điều khiển từ PC, điện thoại hoặc remote):
+  *vòng quay may mắn* (tên người, phần thưởng hoặc quay số; đông hơn 40 tên thì cuộn tên; bấm OK để quay, bỏ người đã trúng, giữ danh sách trúng) ·
+  *khách gửi* lời chúc và ảnh bằng mã QR, duyệt rồi mới hiện, cũng dùng để khách tự ghi tên vào vòng quay ·
+  *gọi số thứ tự* có chuông và giọng đọc của TV (TV không có giọng tiếng Việt thì chỉ có chuông) · *đếm ngược, bấm giờ* · *bảng tỉ số*.
 - **Mở nhanh app:** đang xem màn hình thì bấm **mũi tên xuống** để hiện các app cài trên TV (YouTube, Apple TV…).
 - **Tùy chỉnh bằng điện thoại / máy tính:** mở tDesKit trên TV, quét mã QR. Đang xem thử thì sửa gì TV đổi theo ngay.
 - **Màn hình chính:** logo + lưới app chọn sẵn (thử nghiệm).
@@ -32,7 +38,7 @@ Một APK, không cần tài khoản, không cần máy chủ, không quảng c�
 
 ```bash
 adb connect <IP-TV>:5555
-adb install -r tDesKit-TV-0.6.1.apk
+adb install -r tDesKit-TV-0.7.0.apk
 adb shell pm grant net.tinsoftware.tdeskit android.permission.WRITE_SECURE_SETTINGS
 ```
 
@@ -53,10 +59,11 @@ cho chính app) và hiện trên app khác (Android đòi quyền này mới cho
 
 - Trang tùy chỉnh và lệnh từ PC chỉ chạy khi app đang mở trên TV, chỉ nhận máy cùng mạng, cần mã PIN hiện trên TV;
   sai 5 lần thì đổi mã. Nhập đúng thì máy đó được cấp khóa ghép, lần sau không cần PIN; hủy bằng *Quên máy tính, điện thoại đã ghép*. Kết nối là http trong mạng nội bộ – không chỉnh qua Wi-Fi công cộng.
+- Trang cho khách (`/g`) không cần PIN nhưng chỉ mở khi bạn bật *Nhận lời chúc* và đúng mã trong QR (đổi mã được). Khách chỉ gửi được chữ (tối đa 200) và ảnh, có giới hạn số lần; ảnh được vẽ lại trên TV nên không giữ vị trí chụp. Lời chúc chờ duyệt trước khi hiện, trừ khi bạn cho hiện ngay. Danh sách trúng, lời chúc, ảnh nằm trên TV, không theo hồ sơ xuất ra.
 - Trình chiếu: hình đi trong kênh mã hóa đầu cuối của tDesKit (X25519, ChaCha20-Poly1305), TV chỉ xem. Mã tham gia PC gửi sang được mã hóa
   bằng khóa của TV, và TV kiểm mã xác minh của PC trước khi xem.
 - Hồ sơ .zip chứa cả mật khẩu Wi-Fi khách: đừng đặt ở địa chỉ công khai nếu không muốn lộ.
-- Dữ liệu gửi ra ngoài: tọa độ (làm tròn 2 số lẻ) tới api.met.no nếu bật thời tiết; địa chỉ đồng bộ nếu bạn đặt; github.com để hỏi bản mới (tắt được); youtube.com nếu bạn chọn phát video YouTube. Ngoài ra không có gì.
+- Dữ liệu gửi ra ngoài: tọa độ (làm tròn 2 số lẻ) tới api.met.no nếu bật thời tiết; cdn.jsdelivr.net (dự phòng: currency-api.pages.dev) nếu bật widget tỷ giá; địa chỉ đồng bộ nếu bạn đặt; github.com để hỏi bản mới (tắt được); youtube.com nếu bạn chọn phát video YouTube. Ngoài ra không có gì.
 
 ## Phát triển
 
@@ -68,7 +75,8 @@ cho chính app) và hiện trên app khác (Android đòi quyền này mới cho
 - Thử cập nhật: build với `TTVKIT_VERSION` và `TTVKIT_UPDATE_URL` (được phép là http) trỏ về máy chủ thử.
 - `Config.kt` cấu hình (mọi giá trị vào đều được chỉnh về hợp lệ) · `Store.kt` tệp + hồ sơ · `SaverView.kt`, `BackgroundView.kt` hình ảnh ·
   `Occasion.kt` mẫu dịp lễ, `EffectView.kt` hiệu ứng, `Music.kt` nhạc nền, `YoutubeView.kt` trình phát YouTube ·
-  `Screens.kt` dịch vụ màn hình chờ, các màn hình · `WebServer.kt` + `assets/web.html` trang tùy chỉnh · `Net.kt` thời tiết, đồng bộ · `Lunar.kt` âm lịch · `Widgets.kt` widget + bố cục mẫu
+  `Screens.kt` dịch vụ màn hình chờ, các màn hình · `WebServer.kt` + `assets/web.html` trang tùy chỉnh · `Net.kt` thời tiết, tỷ giá, đồng bộ · `Schedule.kt` lịch phát · `Bank.kt` mã ngân hàng ·
+  `Live.kt` trạng thái sự kiện (lưu `files/live`, API `/api/live`), `LiveView.kt` màn hình sự kiện, `Sounds.kt` âm thanh tổng hợp + giọng đọc, `assets/guest.html` trang cho khách · `Lunar.kt` âm lịch · `Widgets.kt` widget + bố cục mẫu
   (khớp `tdk_tvwidget.pas`; đổi thì chạy `TV_GOLDEN=write gradle testDebugUnitTest` rồi chép `tv-widgets.txt` sang `tests/` của tDesKit) ·
   `Wire.kt` kênh mã hóa tDK1 (khớp `tdk_proto.pas` của tDesKit – đổi một bên thì đổi cả hai), ghép khung H.264 · `Updater.kt` cập nhật app · `Share.kt` nhận hình, giải mã, tìm PC, nhập mã.
 - Thử với PC thật: `tDesKit-cli --host --present 246810` rồi `TDK_TEST=246810 gradle testDebugUnitTest`.

@@ -29,11 +29,24 @@ object Widgets {
         /** 0 = Thứ Hai … 6 = Chủ nhật */
         val dow get() = jd % 7
     }
+    /** Thứ đổi liên tục, không nằm trong hồ sơ: tỷ giá, tỉ số, đếm giờ, số đang gọi, địa chỉ trang cho khách. */
+    class Extra(
+        val fx: Map<String, Double> = emptyMap(), val fxDate: String = "",
+        /** giây còn lại, âm = quá giờ; null = chưa đếm */
+        val timer: Int? = null, val timerName: String = "",
+        val score: IntArray? = null, val teamA: String = "", val teamB: String = "",
+        val guest: String = "", val queue: String = "", val counter: String = "",
+        /** tăng dần mỗi 15 giây, để lật trang thực đơn dài */
+        val tick: Int = 0,
+        /** bấm giờ đếm lên, không có lúc hết giờ */
+        val timerUp: Boolean = false,
+    )
     class Now(val date: Date, val minute: Int, /** phút lệch so với UTC */ val offset: Int)
     class Result(val ops: List<Op>, val dropped: List<String>)
     private class Special(val name: String, val off: Boolean)
 
-    val ALL = listOf("welcome", "month", "week", "almanac", "countdown", "upcoming", "quote", "world", "wifi")
+    val ALL = listOf("welcome", "month", "week", "almanac", "countdown", "upcoming", "quote", "world", "wifi",
+        "birthday", "rooms", "bank", "rates", "timer", "score", "guest", "queue")
     const val COL = 560
     private const val GAP = 24
     private const val WHITE = 0xFFFFFFFF.toInt()
@@ -41,6 +54,7 @@ object Widgets {
     private const val DIM = 0xFF94A3B8.toInt()
     private const val RED = 0xFFFCA5A5.toInt()
     private const val CARD = 0x8C0B1220.toInt()
+    private const val AMBER = 0xFFFBBF24.toInt()
 
     private val DOW_VI = arrayOf("Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ nhật")
     private val DOW_EN = arrayOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
@@ -155,12 +169,13 @@ object Widgets {
     }
 
     /** Bố cục này có chỗ cho widget không và đang bật widget nào không. */
-    fun active(c: Config) = c.layout == "board" || (c.layout != "float" && c.layout != "video" && c.widgets.isNotEmpty())
+    fun active(c: Config) = c.layout == "board" || c.layout == "menu" || (c.layout != "float" && c.layout != "video" && c.widgets.isNotEmpty())
 
-    fun build(c: Config, now: Now, wx: Wx): Result {
+    fun build(c: Config, now: Now, wx: Wx, x: Extra = Extra()): Result {
         val out = ArrayList<Op>()
         val dropped = ArrayList<String>()
         if (!active(c)) return Result(out, dropped)
+        if (c.layout == "menu") return Result(menu(c, x), dropped)
         val board = c.layout == "board"
         // ba cột thì chừa thanh thông báo ở đáy; một cột thì thanh đó nằm bên trái
         val bottom = if (board && c.notices.any { it.text.isNotEmpty() }) 890 else 1020
@@ -169,7 +184,7 @@ object Widgets {
         val ys = IntArray(xs.size) { top }
         for (id in (if (c.weather) listOf("weather") else emptyList()) + c.widgets) {
             val card = Card()
-            if (!card.fill(id, c, now, wx)) continue
+            if (!card.fill(id, c, now, wx, x)) continue
             val i = ys.indices.firstOrNull { ys[it] + card.h <= bottom }
             if (i == null) { dropped += id; continue }
             out += Op('r', xs[i], ys[i], COL, card.h, 18, 'r', 0, 0, CARD, "")
@@ -179,6 +194,161 @@ object Widgets {
         // bố cục giữa: cột widget cũng nằm giữa theo chiều cao
         val dy = if (c.layout == "center" && ys[0] > top) (bottom - ys[0] + GAP) / 2 else 0
         return Result(if (dy == 0) out else out.map { Op(it.kind, it.x, it.y + dy, it.w, it.h, it.size, it.font, it.align, it.lines, it.color, it.text) }, dropped)
+    }
+
+    private fun group(digits: String, en: Boolean): String {
+        val sb = StringBuilder()
+        for ((i, ch) in digits.withIndex()) {
+            if (i > 0 && (digits.length - i) % 3 == 0) sb.append(if (en) ',' else '.')
+            sb.append(ch)
+        }
+        return sb.toString()
+    }
+
+    /** Tiền đồng: từ triệu trở lên làm tròn nghìn, dưới một nghìn lấy một số lẻ. */
+    fun money(v: Double, en: Boolean): String {
+        if (v < 1000) return Math.floor(v * 10 + .5).toLong().let { group((it / 10).toString(), en) + (if (en) "." else ",") + it % 10 }
+        val n = if (v >= 1e6) Math.floor(v / 1000 + .5).toLong() * 1000 else Math.floor(v + .5).toLong()
+        return group(n.toString(), en)
+    }
+
+    class Person(val d: Int, val m: Int, val name: String)
+
+    /** Danh sách nhân viên chép từ Excel: "Nguyễn Văn An ⇥ 15/08/1990" hoặc "15/8 Nguyễn Văn An". */
+    fun parseStaff(s: String): List<Person> = s.split('\n').mapNotNull { l ->
+        val a = l.trim()
+        val i = a.indexOfFirst { it in SEP }
+        val j = a.indexOfLast { it in SEP }
+        if (i < 0) return@mapNotNull null
+        val head = birth(a.substring(0, i))
+        val day = head ?: birth(a.substring(j + 1)) ?: return@mapNotNull null
+        val name = (if (head != null) a.substring(i) else a.substring(0, j)).trim { it in SEP }
+        if (name.isEmpty()) null else Person(day.first, day.second, name)
+    }
+
+    private const val SEP = " \t,;|"
+
+    private fun birth(s: String): Pair<Int, Int>? {
+        val p = s.split('/', '-')
+        if (p.size !in 2..3 || p.any { x -> x.isEmpty() || x.length > 4 || x.any { it !in '0'..'9' } }) return null
+        val d = p[0].toInt()
+        val m = p[1].toInt()
+        return if (d in 1..31 && m in 1..12) d to m else null
+    }
+
+    /** Sinh 29/2 thì năm thường mừng ngày 28/2. */
+    private fun bornOn(p: Person, t: Date) = p.d == t.d && p.m == t.m ||
+        p.d == 29 && p.m == 2 && t.d == 28 && t.m == 2 && fromJd(t.jd + 1).m == 3
+
+    class Booking(val from: Int, val to: Int, val room: String, val topic: String)
+
+    /** "[T2 | 24/12 | 24/12/2026] 09:00-10:30 Phòng A | Họp giao ban". Không ghi ngày = ngày nào cũng có. */
+    fun parseRooms(s: String, today: Date): List<Booking> = s.split('\n').mapNotNull { l ->
+        var a = l.trim().replace('–', '-')
+        fun word(): String {
+            val i = a.indexOfFirst { it == ' ' || it == '\t' }
+            val w = if (i < 0) a else a.substring(0, i)
+            a = if (i < 0) "" else a.substring(i).trim()
+            return w
+        }
+        var w = word()
+        val dow = SHORT_VI.indexOf(w.uppercase()).let { if (it < 0) SHORT_EN.indexOfFirst { e -> e.uppercase() == w.uppercase() } else it }
+        if (dow >= 0) {
+            if (dow != today.dow) return@mapNotNull null
+            w = word()
+        } else if ('/' in w) {
+            val d = Rule.day(w) ?: return@mapNotNull null
+            if (d.d != today.d || d.m != today.m || d.y != 0 && d.y != today.y) return@mapNotNull null
+            w = word()
+        }
+        val f = Notice.parse(w.substringBefore('-')) ?: return@mapNotNull null
+        val t = Notice.parse(w.substringAfter('-', "")) ?: return@mapNotNull null
+        val cut = a.indexOfFirst { it == '|' || it == '\t' }
+        val room = (if (cut < 0) a else a.substring(0, cut)).trim()
+        if (t <= f || room.isEmpty()) null else Booking(f, t, room, if (cut < 0) "" else a.substring(cut + 1).trim())
+    }
+
+    /** Một dòng thực đơn; tiêu đề nhóm thì [head]. */
+    class Dish(val name: String, val price: String, val head: Boolean, val sold: Boolean)
+
+    /** "Cà phê sữa | 25.000"; "Cà phê:" hoặc "# Cà phê" là tiêu đề nhóm; "x " đứng đầu là hết món. */
+    fun parseMenu(s: String): List<Dish> = s.split('\n').mapNotNull { l ->
+        var a = l.trim()
+        if (a.startsWith("#") || a.endsWith(":")) {
+            a = a.trimStart('#').trimEnd(':').trim()
+            return@mapNotNull if (a.isEmpty()) null else Dish(a, "", true, false)
+        }
+        val sold = a.startsWith("x ") || a.startsWith("X ")
+        if (sold) a = a.substring(2).trim()
+        val cut = a.indexOfFirst { it == '|' || it == '\t' }
+        val name = (if (cut < 0) a else a.substring(0, cut)).trim()
+        if (name.isEmpty()) null else Dish(name, if (cut < 0) "" else a.substring(cut + 1).trim(), false, sold)
+    }
+
+    /** Xếp vào các cột, mỗi cột [per] dòng; tiêu đề nhóm không nằm trơ ở cuối cột. Trả về cột của từng dòng. */
+    private fun flow(l: List<Dish>, per: Int): IntArray {
+        val r = IntArray(l.size)
+        var col = 0
+        var n = 0
+        for (i in l.indices) {
+            if (n >= per || n > 0 && l[i].head && n == per - 1) { col++; n = 0 }
+            r[i] = col
+            n++
+        }
+        return r
+    }
+
+    private const val MENU_W = 1728
+
+    /** Bố cục thực đơn: chữ to nhất mà vẫn đủ chỗ; quá dài thì chia trang, 15 giây lật một trang. */
+    private fun menu(c: Config, x: Extra): List<Op> {
+        val out = ArrayList<Op>()
+        val en = c.lang == "en"
+        val acc = (0xFF000000L or c.accent.substring(1).toLong(16)).toInt()
+        val bottom = if (c.notices.any { it.text.isNotEmpty() }) 880 else 1010
+        var top = 250
+        val l = parseMenu(c.menu)
+        fun t(px: Int, py: Int, w: Int, h: Int, size: Int, font: Char, align: Int, color: Int, s: String) { out += Op('t', px, py, w, h, size, font, align, 1, color, s) }
+        if (c.menuTitle.isNotEmpty()) {
+            t(96, top, 1400, 76, 56, 'h', 0, acc, c.menuTitle)
+            top += 96
+        } else top += 12
+        if (l.isEmpty()) return out
+        val high = bottom - top
+        var size = 32
+        var cols = 3
+        var at = IntArray(0)
+        search@ for (s in intArrayOf(60, 54, 48, 42, 38, 34, 32)) for (k in 1..(if (s >= 48) 2 else 3)) {
+            at = flow(l, high / (s * 3 / 2))
+            if (at.last() < k) { size = s; cols = at.last() + 1; break@search }
+        }
+        val pages = at.last() / cols + 1
+        val page = x.tick % pages
+        if (pages > 1) t(1500, 250, 324, 76, 28, 'r', 2, DIM, "${page + 1}/$pages")
+        val rh = size * 3 / 2
+        val cw = if (cols == 1) 1200 else (MENU_W - (cols - 1) * 64) / cols
+        val x0 = 96 + (MENU_W - cols * cw - (cols - 1) * 64) / 2
+        val most = (0..at.last()).maxOf { k -> at.count { it == k } }
+        for (k in 0 until cols) if (at.any { it == page * cols + k }) out += Op('r', x0 + k * (cw + 64) - 24, top - 12, cw + 48, most * rh + 24, 18, 'r', 0, 0, CARD, "")
+        var n = 0
+        for (i in l.indices) {
+            n = if (i > 0 && at[i] == at[i - 1]) n + 1 else 0
+            val k = at[i] - page * cols
+            if (k !in 0 until cols) continue
+            val px = x0 + k * (cw + 64)
+            val y = top + n * rh
+            val d = l[i]
+            if (d.head) {
+                t(px, y, cw, rh, size, 'h', 0, acc, d.name)
+                out += Op('r', px, y + rh - 5, cw, 2, 1, 'r', 0, 0, 0x4DFFFFFF, "")
+            } else {
+                val tail = if (d.sold) (if (en) "Sold out" else "Hết") else d.price
+                val pw = if (tail.isEmpty()) 0 else cw * 2 / 5
+                t(px, y, cw - pw, rh, size * 9 / 10, 'b', 0, if (d.sold) DIM else WHITE, d.name)
+                if (pw > 0) t(px + cw - pw, y, pw, rh, size * 9 / 10, 'h', 2, if (d.sold) DIM else acc, tail)
+            }
+        }
+        return out
     }
 
     private class Card {
@@ -191,7 +361,7 @@ object Widgets {
 
         fun head(text: String) = t(28, 20, 504, 44, 30, 'b', 0, WHITE, text)
 
-        fun fill(id: String, c: Config, now: Now, wx: Wx): Boolean {
+        fun fill(id: String, c: Config, now: Now, wx: Wx, x: Extra): Boolean {
             val en = c.lang == "en"
             val acc = (0xFF000000L or c.accent.substring(1).toLong(16)).toInt()
             val ink = inkOn(acc)
@@ -311,6 +481,118 @@ object Widgets {
                     t(214, 112, 318, 36, 25, 'b', 0, WHITE, if (c.wifiPass.isEmpty()) (if (en) "No password" else "Không cần mật khẩu") else (if (en) "Password: " else "Mật khẩu: ") + c.wifiPass)
                     t(214, 150, 318, 34, 22, 'r', 0, SOFT, if (en) "Scan the code to connect" else "Quét mã để kết nối")
                     h = 210
+                }
+                "birthday" -> {
+                    val all = parseStaff(c.staff)
+                    val hit = all.filter { bornOn(it, today) }
+                    if (hit.isNotEmpty()) {
+                        t(28, 24, 504, 36, 26, 'b', 0, acc, if (en) "BIRTHDAYS TODAY" else "SINH NHẬT HÔM NAY")
+                        val n = minOf(hit.size, 4)
+                        for (i in 0 until n) t(28, 64 + i * 52, 504, 50, 36, 'h', 0, WHITE,
+                            if (i == 3 && hit.size > 4) (if (en) "and ${hit.size - 3} more" else "và ${hit.size - 3} người nữa") else hit[i].name)
+                        h = 64 + n * 52 + 18
+                    } else {
+                        var n = 0
+                        for (i in 1..30) for (p in all) if (n < 4 && bornOn(p, fromJd(today.jd + i))) {
+                            val y = 72 + n * 50
+                            t(28, y, 88, 44, 28, 'h', 0, acc, "${two(p.d)}/${two(p.m)}")
+                            t(120, y, 262, 44, 25, 'b', 0, WHITE, p.name)
+                            t(386, y, 146, 44, 21, 'r', 2, SOFT, left(i, en))
+                            n++
+                        }
+                        if (n == 0) return false
+                        head(if (en) "Upcoming birthdays" else "Sinh nhật sắp tới")
+                        h = 72 + n * 50 + 18
+                    }
+                }
+                "rooms" -> {
+                    if (c.rooms.isBlank()) return false
+                    head(if (en) "Meeting rooms" else "Lịch phòng họp")
+                    val l = parseRooms(c.rooms, today).filter { it.to > now.minute }.sortedBy { it.from }.take(4)
+                    if (l.isEmpty()) t(28, 72, 504, 40, 26, 'r', 0, SOFT, if (en) "No more meetings today" else "Hôm nay không còn lịch họp")
+                    l.forEachIndexed { i, r ->
+                        val y = 74 + i * 66
+                        val on = r.from <= now.minute
+                        t(28, y, 150, 34, 28, 'h', 0, if (on) acc else WHITE, two(r.from / 60) + ":" + two(r.from % 60))
+                        t(28, y + 32, 150, 26, 20, 'r', 0, SOFT, "– " + two(r.to / 60) + ":" + two(r.to % 60))
+                        t(136, y, 396, 34, 26, 'b', 0, WHITE, r.topic.ifEmpty { r.room })
+                        t(136, y + 32, 396, 26, 20, 'r', 0, if (on) acc else SOFT,
+                            listOf(if (r.topic.isEmpty()) "" else r.room, if (on) (if (en) "in progress" else "đang họp") else "").filter { it.isNotEmpty() }.joinToString(" · "))
+                    }
+                    h = if (l.isEmpty()) 130 else 74 + l.size * 66 + 12
+                }
+                "bank" -> {
+                    val code = Bank.code(c.bank, c.bankAcc, c.bankSum, c.bankNote) ?: return false
+                    ops += Op('r', 28, 24, 202, 202, 14, 'r', 0, 0, WHITE, "")
+                    ops += Op('q', 40, 36, 178, 178, 0, 'r', 0, 0, 0xFF000000.toInt(), code)
+                    t(254, 24, 278, 34, 22, 'b', 0, acc, if (en) "SCAN TO PAY" else "QUÉT ĐỂ CHUYỂN KHOẢN")
+                    t(254, 58, 278, 44, 32, 'h', 0, WHITE, Bank.ALL.first { it.first == c.bank }.second)
+                    t(254, 102, 278, 38, 27, 'b', 0, WHITE, c.bankAcc)
+                    t(254, 140, 278, 54, 21, 'r', 0, SOFT, c.bankName, 2)
+                    if (c.bankSum.isNotEmpty()) t(254, 194, 278, 36, 27, 'h', 0, acc, group(c.bankSum, en) + if (en) " VND" else " đ")
+                    h = 250
+                }
+                "rates" -> {
+                    val l = c.rates.split('\n').map { it.trim() }.filter { it.isNotEmpty() }.take(6)
+                    if (l.isEmpty()) return false
+                    head(if (en) "Rates" else "Tỷ giá, giá vàng")
+                    var auto = false
+                    l.forEachIndexed { i, s ->
+                        val cut = s.indexOfFirst { it == '|' || it == '\t' }
+                        val y = 72 + i * 50
+                        val name: String
+                        val v: String
+                        if (cut >= 0) { name = s.substring(0, cut).trim(); v = s.substring(cut + 1).split('|', '\t').joinToString(" – ") { it.trim() } }
+                        else if (s.length == 3 && s.all { it in 'A'..'Z' }) {
+                            auto = true
+                            name = if (s == "XAU") (if (en) "World gold / tael" else "Vàng thế giới / lượng") else "1 $s"
+                            v = x.fx[s]?.let { money(it, en) } ?: "–"
+                        } else { name = s; v = "" }
+                        t(28, y, 290, 46, 25, 'b', 0, WHITE, name)
+                        t(320, y, 212, 46, 28, 'h', 2, acc, v)
+                    }
+                    h = 72 + l.size * 50 + 16
+                    if (auto) {
+                        t(28, h - 8, 504, 30, 19, 'r', 0, DIM, (if (en) "For reference" else "Giá tham khảo") + if (x.fxDate.isEmpty()) "" else " · " + x.fxDate)
+                        h += 32
+                    }
+                }
+                "timer" -> {
+                    val s = x.timer ?: return false
+                    val a = if (s < 0) -s else s
+                    t(28, 22, 504, 38, 26, 'b', 0, acc, x.timerName.ifEmpty { if (en) "TIMER" else "ĐẾM GIỜ" })
+                    t(28, 60, 504, 112, 96, 'h', 0, if (x.timerUp) WHITE else if (s <= 0) RED else if (s <= 60) AMBER else WHITE,
+                        (if (s < 0) "+" else "") + (if (a >= 3600) "${a / 3600}:" else "") + two(a / 60 % 60) + ":" + two(a % 60))
+                    h = 188
+                    if (s <= 0 && !x.timerUp) { t(28, 168, 504, 34, 24, 'b', 0, RED, if (en) "Time is up" else "Đã hết giờ"); h = 218 }
+                }
+                "score" -> {
+                    val s = x.score ?: return false
+                    t(28, 22, 236, 40, 28, 'b', 1, WHITE, x.teamA.ifEmpty { if (en) "Team A" else "Đội A" })
+                    t(296, 22, 236, 40, 28, 'b', 1, WHITE, x.teamB.ifEmpty { if (en) "Team B" else "Đội B" })
+                    t(28, 64, 220, 120, 104, 'h', 1, acc, s[0].toString())
+                    t(248, 64, 64, 120, 60, 'h', 1, DIM, "–")
+                    t(312, 64, 220, 120, 104, 'h', 1, acc, s[1].toString())
+                    h = 204
+                }
+                "guest" -> {
+                    if (x.guest.isEmpty()) return false
+                    ops += Op('r', 28, 24, 162, 162, 14, 'r', 0, 0, WHITE, "")
+                    ops += Op('q', 40, 36, 138, 138, 0, 'r', 0, 0, 0xFF000000.toInt(), x.guest)
+                    t(214, 24, 318, 34, 24, 'b', 0, acc, if (en) "SEND YOUR WISHES" else "GỬI LỜI CHÚC")
+                    t(214, 62, 318, 80, 30, 'h', 0, WHITE, if (en) "Your words and photos on this TV" else "Lời chúc, ảnh của bạn hiện lên TV", 2)
+                    t(214, 146, 318, 40, 20, 'r', 0, SOFT, if (en) "Same Wi-Fi, then scan" else "Vào cùng Wi-Fi rồi quét mã")
+                    h = 210
+                }
+                "queue" -> {
+                    if (x.queue.isEmpty()) return false
+                    t(28, 22, 504, 38, 26, 'b', 0, acc, if (en) "NOW SERVING" else "ĐANG MỜI SỐ")
+                    t(28, 60, 300, 112, 96, 'h', 0, WHITE, x.queue)
+                    if (x.counter.isNotEmpty()) {
+                        t(332, 70, 200, 34, 24, 'r', 1, SOFT, if (en) "Counter" else "Quầy")
+                        t(332, 104, 200, 64, 54, 'h', 1, acc, x.counter)
+                    }
+                    h = 188
                 }
                 else -> return false
             }

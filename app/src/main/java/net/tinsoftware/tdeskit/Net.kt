@@ -25,6 +25,7 @@ object Net {
         Updater.tick(app)
         val c = Store.config
         if (c.weather) pool.execute { runCatching { loadWeather(c) }.onFailure { Log.w("tTVKit", "weather: $it") } }
+        if ("rates" in c.widgets) pool.execute { runCatching { loadRates() }.onFailure { Log.w("tTVKit", "rates: $it") } }
         if (c.syncUrl.isNotEmpty()) pool.execute { runCatching { sync(app, false) }.onFailure { Log.w("tTVKit", "sync: $it") } }
     }
 
@@ -50,6 +51,46 @@ object Net {
         } finally {
             con.disconnect()
         }
+    }
+
+    /** Giá quy ra đồng: ngoại tệ theo 1 đơn vị, XAU theo 1 lượng (37,5 g). */
+    class Rates(val vnd: Map<String, Double>, val date: String, val at: Long)
+
+    @Volatile
+    var rates: Rates? = null
+        private set
+    private var ratesTry = 0L
+
+    /** Dữ liệu mở (CC0) github.com/fawazahmed0/exchange-api, mỗi ngày một bản; hai nơi chứa phòng khi một nơi hỏng. */
+    private fun loadRates() {
+        val now = System.currentTimeMillis()
+        if (now - ratesTry < (if (rates == null) 5 * MIN else 6 * HOUR)) return
+        ratesTry = now
+        var fail: Exception? = null
+        for (u in arrayOf("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json", "https://latest.currency-api.pages.dev/v1/currencies/usd.min.json")) {
+            val con = URL(u).openConnection() as HttpURLConnection
+            con.connectTimeout = 15_000
+            con.readTimeout = 15_000
+            try {
+                rates = parseRates(con.inputStream.bufferedReader().use { it.readText() }, now)
+                return
+            } catch (e: Exception) {
+                fail = e
+            } finally {
+                con.disconnect()
+            }
+        }
+        throw fail!!
+    }
+
+    fun parseRates(body: String, now: Long): Rates {
+        val j = JSONObject(body)
+        val u = j.getJSONObject("usd")
+        val vnd = u.getDouble("vnd")
+        val m = HashMap<String, Double>()
+        for (k in u.keys()) if (k.length == 3) u.optDouble(k).let { if (it > 0) m[k.uppercase()] = vnd / it }
+        m["XAU"]?.let { m["XAU"] = it / 31.1034768 * 37.5 }
+        return Rates(m, j.getString("date").split('-').let { if (it.size == 3) "${it[2]}/${it[1]}" else "" }, now)
     }
 
     fun parseWeather(body: String, key: String, now: Long): Weather {

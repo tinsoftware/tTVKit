@@ -18,6 +18,7 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         Store.init(this)
+        Live.init(this)
         Updater.clean(this)
         AutoShow.start(this)
     }
@@ -32,6 +33,9 @@ object Store {
     @Volatile
     lateinit var config: Config
         private set
+
+    /** Cấu hình đang phải hiện lúc này: [config] hoặc bản đổi theo lịch phát. */
+    val shown: Config get() = config.let { Schedule.apply(it, Schedule.now(it, java.util.Calendar.getInstance())) }
 
     val media get() = File(dir, "media")
     val logo get() = File(dir, "logo.png")

@@ -40,7 +40,7 @@ class BrandDream : DreamService() {
 
     private fun show() {
         view?.stop()
-        view = SaverView(this, Store.config).also { setContentView(it) }
+        view = SaverView(this, Store.shown).also { setContentView(it) }
     }
 
     override fun onDetachedFromWindow() {
@@ -80,6 +80,10 @@ abstract class ServedActivity : Activity() {
 class PreviewActivity : ServedActivity() {
     private var tip: Toast? = null
     private var view: SaverView? = null
+    private var event: LiveView? = null
+    private var call: View? = null
+    private var mode = ""
+    private val live = { liveChanged() }
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -101,6 +105,52 @@ class PreviewActivity : ServedActivity() {
         @Volatile
         var visible = false
             private set
+        private var callSeen = 0
+    }
+
+    override fun onStart() {
+        Sounds.init(applicationContext)
+        Live.listen(live)
+        super.onStart()
+        announce()
+        bell(null)
+    }
+
+    /** Chuông lúc đếm giờ vừa về 0, dù đang chiếu màn hình nào. */
+    private fun bell(last: Int?) {
+        val s = Live.timerLeft()
+        if (s != null && last != null && s <= 0 && last > 0 && Live.timerRun) Sounds.play("end")
+        main.postDelayed({ bell(s) }, 500)
+    }
+
+    private fun liveChanged() {
+        if (Live.mode != mode) render() else event?.changed()
+        announce()
+    }
+
+    /** Số mới được gọi: chuông, đọc số, và hiện ô lớn nếu đang chiếu màn hình thường. */
+    private fun announce() {
+        if (Live.callId == callSeen) return
+        callSeen = Live.callId
+        val c = Store.shown
+        val en = c.lang == "en"
+        Sounds.play("ding")
+        if (Live.voice) {
+            Voice.init(this, en)
+            val t = Live.callText(en)
+            main.postDelayed({ Voice.say(t) }, 1500)
+        }
+        if (mode == "queue") return
+        dropCall()
+        val v = CallCard(this, c)
+        call = v
+        addContentView(v, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+        main.postDelayed({ if (call === v) dropCall() }, 11_000)
+    }
+
+    private fun dropCall() {
+        call?.let { (it.parent as? android.view.ViewGroup)?.removeView(it) }
+        call = null
     }
 
     private var bar: View? = null
@@ -110,8 +160,21 @@ class PreviewActivity : ServedActivity() {
     override fun render() {
         val open = bar != null
         view?.stop()
+        view = null
+        mode = Live.mode
+        if (mode.isNotEmpty()) {
+            closeApps()
+            dropCall()
+            // chỉ sửa hồ sơ thì không dựng lại giữa lúc vòng đang quay
+            if (event?.mode == mode && Live.spinning) return
+            event?.stop()
+            event = LiveView(this, Store.shown, mode).also(::setContentView)
+            return
+        }
+        event?.stop()
+        event = null
         bar = null
-        val v = SaverView(this, Store.config)
+        val v = SaverView(this, Store.shown)
         view = v
         setContentView(FrameLayout(this).apply { addView(v, FrameLayout.LayoutParams(-1, -1)) })
         if (open) openApps() else if (!hinted) hint()
@@ -161,9 +224,10 @@ class PreviewActivity : ServedActivity() {
     }
 
     @Deprecated("Deprecated in Java")
-    override fun onBackPressed() { if (!closeApps()) @Suppress("DEPRECATION") super.onBackPressed() }
+    override fun onBackPressed() { if (mode.isNotEmpty()) Live.act(org.json.JSONObject().put("op", "show").put("mode", "")) else if (!closeApps()) @Suppress("DEPRECATION") super.onBackPressed() }
 
     override fun onKeyDown(k: Int, e: android.view.KeyEvent?): Boolean {
+        if (mode.isNotEmpty()) return super.onKeyDown(k, e)
         if (k == android.view.KeyEvent.KEYCODE_DPAD_DOWN) { openApps(); return true }
         if (k == android.view.KeyEvent.KEYCODE_DPAD_UP && closeApps()) return true
         return super.onKeyDown(k, e)
@@ -171,10 +235,20 @@ class PreviewActivity : ServedActivity() {
 
     override fun onKeyUp(k: Int, e: android.view.KeyEvent?): Boolean {
         if (bar != null) return super.onKeyUp(k, e)
+        event?.let {
+            if (k == android.view.KeyEvent.KEYCODE_DPAD_CENTER || k == android.view.KeyEvent.KEYCODE_ENTER || k == android.view.KeyEvent.KEYCODE_NUMPAD_ENTER) { it.ok(); return true }
+            return super.onKeyUp(k, e)
+        }
         if (k == android.view.KeyEvent.KEYCODE_DPAD_CENTER || k == android.view.KeyEvent.KEYCODE_ENTER ||
             k == android.view.KeyEvent.KEYCODE_MENU) { finish(); return true }
         // mũi tên trái / phải: chuyển nhanh giữa các bố cục mẫu
         if (k == android.view.KeyEvent.KEYCODE_DPAD_LEFT || k == android.view.KeyEvent.KEYCODE_DPAD_RIGHT) {
+            // đang theo lịch phát thì đổi bố cục gốc cũng không thấy gì – nói rõ thay vì im lặng
+            if (Schedule.now(Store.config, java.util.Calendar.getInstance()).isNotEmpty()) {
+                tip?.cancel()
+                tip = Toast.makeText(this, R.string.by_schedule, Toast.LENGTH_LONG).also { it.show() }
+                return true
+            }
             val (p, own) = Preset.step(Store.config, Store.own, k == android.view.KeyEvent.KEYCODE_DPAD_RIGHT)
             Store.own = own
             Store.save(p.apply(Store.config))
@@ -188,7 +262,11 @@ class PreviewActivity : ServedActivity() {
     override fun onStop() {
         view?.stop()
         view = null
+        event?.stop()
+        event = null
+        Live.unlisten(live)
         main.removeCallbacksAndMessages(null)
+        dropCall()
         closeApps()
         super.onStop()
     }

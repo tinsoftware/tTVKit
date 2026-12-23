@@ -43,6 +43,9 @@ data class Config(
     val occasion: String, val greeting: String, val greetSub: String, val greetCount: Boolean, val effect: String,
     val music: Boolean, val musicVol: Int, val videoSrc: String, val youtube: String, val videoSound: Boolean,
     val homeApps: List<String>, val syncUrl: String,
+    val menuTitle: String, val menu: String, val staff: String, val rooms: String, val rates: String,
+    val bank: String, val bankAcc: String, val bankName: String, val bankNote: String, val bankSum: String,
+    val schedule: List<Rule>, val autoOcc: Boolean,
 ) {
     /** Chữ phụ (khẩu hiệu, ngày âm…): nhạt hơn chữ chính một chút. Màu ARGB. */
     fun softColor(): Int {
@@ -86,6 +89,9 @@ data class Config(
         .put("occasion", occasion).put("greeting", greeting).put("greetSub", greetSub).put("greetCount", greetCount).put("effect", effect)
         .put("music", music).put("musicVol", musicVol).put("videoSrc", videoSrc).put("youtube", youtube).put("videoSound", videoSound)
         .put("homeApps", JSONArray(homeApps)).put("syncUrl", syncUrl)
+        .put("menuTitle", menuTitle).put("menu", menu).put("staff", staff).put("rooms", rooms).put("rates", rates)
+        .put("bank", bank).put("bankAcc", bankAcc).put("bankName", bankName).put("bankNote", bankNote).put("bankSum", bankSum)
+        .put("schedule", JSONArray(schedule.map { it.toJson() })).put("autoOcc", autoOcc)
 
     companion object {
         private val HEX = Regex("^#[0-9a-fA-F]{6}$")
@@ -109,12 +115,21 @@ data class Config(
             j.optJSONArray("widgets")?.let { a -> for (i in 0 until minOf(a.length(), 20)) a.optString(i).let { if (it in Widgets.ALL && it !in wid) wid += it } }
             val world = Array(4) { k -> j.optString("world${k + 1}", if (k == 0 && !j.has("world1")) "tokyo" else if (k == 1 && !j.has("world2")) "london" else if (k == 2 && !j.has("world3")) "newyork" else "")
                 .let { id -> if (Widgets.CITIES.any { it.id == id }) id else "" } }
-            fun text(k: String) = str(k, 3000).replace("\r", "")
+            fun text(k: String, max: Int = 3000, def: String = "") = str(k, max, def).replace("\r", "")
+            val plan = ArrayList<Rule>()
+            j.optJSONArray("schedule")?.let { a ->
+                for (i in 0 until minOf(a.length(), 40)) {
+                    val o = a.optJSONObject(i) ?: continue
+                    val r = Rule(o.optString("show").take(30), o.optString("from").take(5), o.optString("to").take(5),
+                        o.optString("days").let { if (it == "work" || it == "weekend") it else "all" }, o.optString("d1").take(10), o.optString("d2").take(10))
+                    if (Rule.known(r.show)) plan += r
+                }
+            }
             val apps = ArrayList<String>()
             j.optJSONArray("homeApps")?.let { a -> for (i in 0 until minOf(a.length(), 200)) apps += a.optString(i).take(200) }
             return Config(
                 company = str("company", 80), slogan = str("slogan", 160), accent = hex("accent", "#3D9BFF"),
-                layout = pick("layout", "corner", "center", "board", "float", "greet", "video"),
+                layout = pick("layout", "corner", "center", "board", "float", "greet", "video", "menu"),
                 bgMode = pick("bgMode", "gradient", "media"),
                 color1 = hex("color1", "#0F172A"), color2 = hex("color2", "#1D4ED8"),
                 slideSec = num("slideSec", 12.0, 5.0, 600.0).toInt(),
@@ -140,6 +155,12 @@ data class Config(
                 videoSrc = pick("videoSrc", "file", "youtube"), youtube = str("youtube", 300), videoSound = j.optBoolean("videoSound", false),
                 homeApps = apps,
                 syncUrl = str("syncUrl", 500).let { if (it.startsWith("https://")) it else "" },
+                menuTitle = str("menuTitle", 80), menu = text("menu", 8000), staff = text("staff", 20000), rooms = text("rooms", 5000),
+                rates = text("rates", 1000, "USD\nEUR\nXAU"),
+                bank = str("bank", 6).let { b -> if (Bank.ALL.any { it.first == b }) b else "" },
+                bankAcc = str("bankAcc", 40).filter { it in '0'..'9' || it in 'A'..'Z' || it in 'a'..'z' }.take(19), bankName = str("bankName", 60),
+                bankNote = str("bankNote", 50), bankSum = str("bankSum", 20).filter { it in '0'..'9' }.trimStart('0').take(12),
+                schedule = plan, autoOcc = j.optBoolean("autoOcc", false),
             )
         }
     }
