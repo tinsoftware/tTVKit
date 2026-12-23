@@ -147,7 +147,7 @@ data class Config(
                 for (i in 0 until minOf(a.length(), 40)) {
                     val o = a.optJSONObject(i) ?: continue
                     val id = o.optString("id")
-                    if ((id == "weather" || id in Widgets.ALL) && boxes.none { it.id == id })
+                    if ((id == "weather" || id == "qr" || id in Widgets.ALL) && boxes.none { it.id == id })
                         boxes += Box(id, o.optInt("x").coerceIn(0, 1919), o.optInt("y").coerceIn(0, 1079), o.optInt("s", 100).coerceIn(40, 250))
                 }
             }
@@ -172,7 +172,7 @@ data class Config(
                 sloganSize = num("sloganSize", 100.0, 50.0, 200.0).toInt(), sloganOwn = j.optBoolean("sloganOwn", false),
                 sloganFont = pick("sloganFont", *Decor.FONTS.toTypedArray()), sloganColor = hex("sloganColor", "#FFFFFF"),
                 accent = hex("accent", "#3D9BFF"),
-                layout = pick("layout", "corner", "center", "board", "float", "greet", "video", "menu"),
+                layout = pick("layout", *Rule.LAYOUTS.toTypedArray()),
                 logoSize = num("logoSize", 100.0, 50.0, 200.0).toInt(), logoRound = num("logoRound", 0.0, 0.0, 50.0).toInt(), logoFade = num("logoFade", 0.0, 0.0, 90.0).toInt(), logoPlate = j.optBoolean("logoPlate", false),
                 bgMode = pick("bgMode", "gradient", "media"),
                 color1 = hex("color1", "#0F172A"), color2 = hex("color2", "#1D4ED8"),

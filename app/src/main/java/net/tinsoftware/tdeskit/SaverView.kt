@@ -45,7 +45,7 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
 
     private val digital = c.clockStyle == "digital"
     private val clock = ui.shadow(ui.text(digitalSize(c), ui.head, Color.parseColor(c.clockColor))).apply { maxLines = 1 }
-    private val drawn = if (digital) null else ClockView(ctx, ui, c, drawnSize(c), if (wideLayout(c) || small(c)) 620 else 1080)
+    private val drawn = if (digital) null else ClockView(ctx, ui, c, drawnSize(c), if (wideLayout(c) || small(c)) 620 else if (c.layout == "clock" && !Widgets.active(c)) 1640 else 1080)
     /** Chữ số rộng nhất – phải khai báo trước init vì tick() đầu tiên đã dùng. */
     private val wide by lazy { (0..9).maxByOrNull { clock.paint.measureText("$it") }.toString() }
     private val date = ui.shadow(ui.text(40, ui.bold, ink))
@@ -71,6 +71,10 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
     private var run: ObjectAnimator? = null
     /** Có cột widget bên phải thì phần còn lại thu về bên trái. */
     private val panel = Widgets.active(c) && !wideLayout(c)
+    /** Cột widget bên trái, logo và giờ canh mép phải. */
+    private val mirror = c.layout == "right"
+    /** Mã QR người dùng tự đặt chỗ. */
+    private var freeQr: View? = null
     private val widgets = if (Widgets.active(c)) WidgetsView(ctx, ui, c) else null
     /** Ô video của widget: chỗ và cỡ theo nét 'v'. */
     private var clip: View? = null
@@ -81,7 +85,8 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
         effect?.let { addView(it, LayoutParams(-1, -1)) }
         yt?.let { addView(it, LayoutParams(ui.px(YT_W), ui.px(YT_W * 9 / 16), Gravity.TOP or Gravity.CENTER_HORIZONTAL)) }
         // chừa mép 5% – nhiều TV cắt viền hình
-        front.setPadding(ui.px(96), ui.px(64), ui.px(if (panel) 96 + Widgets.COL + 64 else 96), ui.px(60))
+        val side = ui.px(if (panel) 96 + Widgets.COL + 64 else 96)
+        front.setPadding(if (mirror) side else ui.px(96), ui.px(64), if (mirror) ui.px(96) else side, ui.px(60))
         front.clipToPadding = false
         front.clipChildren = false
         addView(front, LayoutParams(-1, -1))
@@ -89,6 +94,7 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
         weather.addView(column(Gravity.START).apply { addView(temp); addView(sky, top(6)) })
         when (c.layout) {
             "center" -> center()
+            "clock" -> center(true)
             "float" -> float()
             "board", "menu" -> board()
             "greet" -> greet()
@@ -103,6 +109,7 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
                 else if (file != null) BackgroundView(ctx, c, listOf(file), big = true, clip = true, sound = c.wvSound) else null
             clip?.let { v -> v.visibility = View.INVISIBLE; addView(v, LayoutParams(1, 1)) }
         }
+        freeQr?.let { addView(it, LayoutParams(-1, -1)) }
         if (panel) weather.visibility = View.GONE
         tick()
         Music.play(ctx, if (c.music && !(video && c.videoSound) && !(clip != null && c.wvSound)) Store.songs() else emptyList(), c.musicVol)
@@ -124,7 +131,7 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
             v.translationY = -bar / 2f
         }
         fitTop?.let { v ->
-            v.pivotX = 0f
+            v.pivotX = if (mirror) v.width.toFloat() else 0f
             v.pivotY = 0f
             if (v.height > 0) scaleTo(v, (all - (foot?.height ?: 0) - ui.px(30)) / v.height.toFloat())
         }
@@ -143,7 +150,7 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
     private fun lw(w: Int, cap: Int = 1104) = minOf(w * c.logoSize / 100, cap)
     private fun lh(h: Int, cap: Int = 480) = minOf(h * c.logoSize / 100, cap)
 
-    private fun brand(g: Int, h0: Int, w0: Int): LinearLayout = column(g, true).apply {
+    private fun brand(g: Int, h0: Int, w0: Int, name: Int = if (g == Gravity.CENTER_HORIZONTAL) 76 else 52, slogan: Int = if (g == Gravity.CENTER_HORIZONTAL) 38 else 32): LinearLayout = column(g, true).apply {
         val logoH = lh(h0)
         val logoW = lw(w0)
         if (Store.logo.exists()) {
@@ -161,12 +168,12 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
             }
         }
         if (c.company.isNotEmpty()) {
-            addView(ui.name(c, if (g == Gravity.START) 52 else 76, ui.head, ink).apply {
+            addView(ui.name(c, name, ui.head, ink).apply {
                 gravity = g; maxLines = 2; ellipsize = TextUtils.TruncateAt.END
             }, top(22))
         }
         if (c.slogan.isNotEmpty()) {
-            addView(ui.slogan(c, if (g == Gravity.START) 32 else 38, ui.body, soft).apply {
+            addView(ui.slogan(c, slogan, ui.body, soft).apply {
                 gravity = g; maxLines = 2; ellipsize = TextUtils.TruncateAt.END
             }, top(12))
         }
@@ -181,25 +188,36 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
     }
 
     private fun corner() {
-        val top = brand(Gravity.START, 170, 620)
+        val g = if (mirror) Gravity.END else Gravity.START
+        val top = brand(g, 170, 620)
         fitTop = top
-        front.addView(top, LayoutParams(ui.px(if (panel) 1104 else 1150), -2, Gravity.TOP or Gravity.START))
-        if (!panel) front.addView(weather, LayoutParams(-2, -2, Gravity.TOP or Gravity.END))
+        front.addView(top, LayoutParams(ui.px(if (panel) 1104 else 1150), -2, Gravity.TOP or g))
+        if (!panel) front.addView(weather, LayoutParams(-2, -2, Gravity.TOP or (if (mirror) Gravity.START else Gravity.END)))
         val row = LinearLayout(context).apply { gravity = Gravity.BOTTOM; clipChildren = false }
-        row.addView(clockBlock(Gravity.START), LinearLayout.LayoutParams(0, -2, 1f))
-        qrBlock()?.let { row.addView(it) }
+        val qr = qrBlock()
+        if (mirror) qr?.let { row.addView(it) }
+        row.addView(clockBlock(g), LinearLayout.LayoutParams(0, -2, 1f))
+        if (!mirror) qr?.let { row.addView(it) }
         bottom(row)
     }
 
-    private fun center() {
+    /** [big]: đồng hồ lớn ở trên, logo và tên nhỏ lại bên dưới. */
+    private fun center(big: Boolean = false) {
         // chừa chỗ hai bên: logo ngang dài không chạm khối thời tiết ở góc
         sky.maxWidth = ui.px(370)
         if (!panel) front.addView(weather, LayoutParams(-2, -2, Gravity.TOP or Gravity.END))
         val mid = column(Gravity.CENTER_HORIZONTAL, true)
         fitMid = mid
-        mid.addView(brand(Gravity.CENTER_HORIZONTAL, 240, 680), LinearLayout.LayoutParams(-2, -2))
-        mid.addView(clockBlock(Gravity.CENTER_HORIZONTAL), top(48))
-        front.addView(mid, LayoutParams(ui.px(if (panel) 1104 else 1240), -2, Gravity.CENTER))
+        if (big) {
+            date.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, ui.px(52).toFloat())
+            lunar.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, ui.px(38).toFloat())
+            mid.addView(clockBlock(Gravity.CENTER_HORIZONTAL), LinearLayout.LayoutParams(-2, -2))
+            mid.addView(brand(Gravity.CENTER_HORIZONTAL, 130, 480, 48, 30), top(56))
+        } else {
+            mid.addView(brand(Gravity.CENTER_HORIZONTAL, 240, 680), LinearLayout.LayoutParams(-2, -2))
+            mid.addView(clockBlock(Gravity.CENTER_HORIZONTAL), top(48))
+        }
+        front.addView(mid, LayoutParams(ui.px(if (panel) 1104 else if (big) 1640 else 1240), -2, Gravity.CENTER))
         val row = LinearLayout(context).apply { gravity = Gravity.END or Gravity.BOTTOM }
         qrBlock()?.let { row.addView(it) }
         bottom(row)
@@ -335,14 +353,37 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
 
     private fun qrBlock(): View? {
         val content = c.qrContent() ?: return null
+        val label = c.qrLabel.ifEmpty { if (c.qr == "wifi") "Wi-Fi: ${c.ssid}" else "" }
+        c.boxes.find { it.id == "qr" }?.let { freeQr = placedQr(content, label, it); return null }
         return column(Gravity.CENTER_HORIZONTAL).apply {
             val img = runCatching { ui.qr(content, 210) }.getOrNull() ?: return null
             // không theo bề rộng của chữ bên dưới – nhãn dài làm khung trắng bị kéo rộng
             addView(img, LinearLayout.LayoutParams(-2, -2))
-            val label = c.qrLabel.ifEmpty { if (c.qr == "wifi") "Wi-Fi: ${c.ssid}" else "" }
             if (label.isNotEmpty()) addView(ui.shadow(ui.text(28, ui.bold, ink)).apply {
                 text = label; gravity = Gravity.CENTER; maxWidth = ui.px(if (panel) 300 else 420); maxLines = 3
             }, top(16))
+        }
+    }
+
+    /** Mã QR tự đặt chỗ: ô trắng ở đúng góc, cỡ đã kéo; chữ canh giữa bên dưới (khớp `QrBlock` của tDesKit PC). */
+    private fun placedQr(content: String, label: String, b: Box): View? {
+        val w = QR_W * b.s / 100
+        val size = 28 * b.s / 100
+        val x = b.x.coerceAtMost(1920 - w)
+        val y = b.y.coerceAtMost(1080 - w - (if (label.isEmpty()) 0 else size * 2))
+        val pad = ui.px(14 * b.s / 100)
+        val bmp = runCatching { Ui.qrBitmap(content, ui.px(w) - 2 * pad) }.getOrNull() ?: return null
+        return FrameLayout(context).apply {
+            addView(ImageView(context).apply {
+                setImageBitmap(bmp)
+                background = ui.box(Color.WHITE, 16 * b.s / 100)
+                setPadding(pad, pad, pad, pad)
+            }, LayoutParams(ui.px(w), ui.px(w)).apply { leftMargin = ui.px(x); topMargin = ui.px(y) })
+            val mid = x + w / 2
+            val lw = minOf(420 * b.s / 100, 2 * minOf(mid, 1920 - mid))
+            if (label.isNotEmpty()) addView(ui.shadow(ui.text(size, ui.bold, ink)).apply {
+                text = label; gravity = Gravity.CENTER_HORIZONTAL; maxLines = 2; ellipsize = TextUtils.TruncateAt.END
+            }, LayoutParams(ui.px(lw), -2).apply { leftMargin = ui.px(mid - lw / 2); topMargin = ui.px(y + w + 16 * b.s / 100) })
         }
     }
 
@@ -440,7 +481,7 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
     private fun drift() {
         val x = ui.px(Random.nextInt(-14, 15)).toFloat()
         val y = ui.px(Random.nextInt(-10, 11)).toFloat()
-        listOfNotNull(front, widgets, clip).forEach { it.animate().translationX(x).translationY(y).setDuration(4000).start() }
+        listOfNotNull(front, widgets, clip, freeQr).forEach { it.animate().translationX(x).translationY(y).setDuration(4000).start() }
     }
 
     private fun jump(v: View) {
@@ -470,7 +511,7 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
     fun stop() {
         main.removeCallbacksAndMessages(null)
         run?.cancel()
-        listOf(notice, front, floating, widgets, clip).forEach { it?.animate()?.cancel() }
+        listOf(notice, front, floating, widgets, clip, freeQr).forEach { it?.animate()?.cancel() }
         effect?.stop()
         yt?.stop()
         (clip as? YoutubeView)?.stop()
@@ -482,13 +523,15 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
     private companion object {
         /** Khung YouTube 16:9; phần còn lại của màn hình (gần 200) cho dải chữ bên dưới. */
         const val YT_W = 1568
+        /** Ô trắng của mã QR ở cỡ 100 %. */
+        const val QR_W = 238
 
         /** Tên và giờ thu vào một dải trên cùng, bên dưới là widget hoặc thực đơn. */
         fun wideLayout(c: Config) = c.layout == "board" || c.layout == "menu"
         fun small(c: Config) = c.layout == "greet" || c.layout == "video"
 
         fun digitalSize(c: Config): Int {
-            val n = when (c.layout) { "board", "menu" -> 96; "greet" -> 76; "video" -> 56; "float" -> 150; else -> 170 }
+            val n = when (c.layout) { "board", "menu" -> 96; "greet" -> 76; "video" -> 56; "float" -> 150; "clock" -> if (!Widgets.active(c)) 320 else if (c.clock24) 240 else 200; else -> 170 }
             return if (!c.clockSec) n else if (c.clock24) n * 85 / 100 else n * 66 / 100
         }
 
@@ -497,6 +540,7 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
             "greet" -> if (c.clockStyle == "analog") 150 else 100
             "video" -> 74
             "float" -> if (c.clockStyle == "analog") 300 else 200
+            "clock" -> if (c.clockStyle == "analog") 470 else 340
             else -> if (c.clockStyle == "analog") 330 else 220
         }
     }

@@ -36,7 +36,7 @@ data class Rule(
     }
 
     companion object {
-        val LAYOUTS = listOf("corner", "center", "board", "float", "greet", "video", "menu")
+        val LAYOUTS = listOf("corner", "center", "board", "float", "greet", "video", "menu", "right", "clock")
         private val DAY = Regex("^(\\d{1,2})/(\\d{1,2})(?:/(\\d{4}))?$")
 
         fun day(s: String): Widgets.Date? {

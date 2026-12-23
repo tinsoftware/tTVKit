@@ -182,7 +182,7 @@ object Widgets {
         // ba cột thì chừa thanh thông báo ở đáy; một cột thì thanh đó nằm bên trái
         val bottom = if (board && c.notices.any { it.text.isNotEmpty() }) 890 else 1020
         val top = if (board) 250 else 64
-        val xs = if (board) intArrayOf(96, 96 + COL + GAP, 96 + 2 * (COL + GAP)) else intArrayOf(1920 - 96 - COL)
+        val xs = if (board) intArrayOf(96, 96 + COL + GAP, 96 + 2 * (COL + GAP)) else intArrayOf(if (c.layout == "right") 96 else 1920 - 96 - COL)
         val ys = IntArray(xs.size) { top }
         // một cột: hơi thiếu chỗ thì thu nhỏ cả cột, tới [MIN_PCT] mới bỏ bớt widget
         val limit = if (board) bottom else top + (bottom - top) * 100 / MIN_PCT
@@ -206,11 +206,12 @@ object Widgets {
         val used = ys[0] - GAP - top
         if (!board && used > bottom - top) {
             val p = (bottom - top) * 100 / used
-            val right = xs[0] + COL
-            return Result(out.map { Op(it.kind, right - (right - it.x) * p / 100, top + (it.y - top) * p / 100, it.w * p / 100, it.h * p / 100, it.size * p / 100, it.font, it.align, it.lines, it.color, it.text) } + free, dropped)
+            // giữ mép sát lề màn hình
+            val edge = if (c.layout == "right") xs[0] else xs[0] + COL
+            return Result(out.map { Op(it.kind, edge - (edge - it.x) * p / 100, top + (it.y - top) * p / 100, it.w * p / 100, it.h * p / 100, it.size * p / 100, it.font, it.align, it.lines, it.color, it.text) } + free, dropped)
         }
         // bố cục giữa: cột widget cũng nằm giữa theo chiều cao
-        val dy = if (c.layout == "center" && ys[0] > top) (bottom - ys[0] + GAP) / 2 else 0
+        val dy = if ((c.layout == "center" || c.layout == "clock") && ys[0] > top) (bottom - ys[0] + GAP) / 2 else 0
         return Result((if (dy == 0) out else out.map { Op(it.kind, it.x, it.y + dy, it.w, it.h, it.size, it.font, it.align, it.lines, it.color, it.text) }) + free, dropped)
     }
 

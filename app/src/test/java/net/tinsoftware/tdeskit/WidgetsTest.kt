@@ -28,8 +28,8 @@ class WidgetsTest {
 
     /** Chỗ tự đặt: đọc – ghi giữ nguyên, số quá giới hạn bị kéo về, đổi bố cục mẫu thì bỏ, bản tự chỉnh thì giữ. */
     @Test fun boxes() {
-        val c = Config.from(JSONObject("""{"widgets":["week","video"],"wvFile":"a.mp4","boxes":[{"id":"week","x":5000,"y":-3,"s":999},{"id":"week","x":1},{"id":"la"}]}"""))
-        assertEquals(listOf(Box("week", 1919, 0, 250)), c.boxes)
+        val c = Config.from(JSONObject("""{"widgets":["week","video"],"wvFile":"a.mp4","boxes":[{"id":"week","x":5000,"y":-3,"s":999},{"id":"week","x":1},{"id":"la"},{"id":"qr","x":40,"y":50,"s":160}]}"""))
+        assertEquals(listOf(Box("week", 1919, 0, 250), Box("qr", 40, 50, 160)), c.boxes)
         assertEquals(c, Config.from(c.toJson()))
         val (next, own) = Preset.step(c, null, true)
         assertEquals(emptyList<Box>(), next.apply(c).boxes)
