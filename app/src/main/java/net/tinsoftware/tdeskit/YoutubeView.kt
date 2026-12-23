@@ -16,10 +16,10 @@ import android.widget.FrameLayout
 
 /** Trình phát nhúng chính thức của YouTube, lặp lại một video. Điều khoản của YouTube không cho phủ gì lên trình phát – chữ phải nằm ngoài khung này. */
 @SuppressLint("ViewConstructor", "SetJavaScriptEnabled")
-class YoutubeView(ctx: Context, ui: Ui, id: String, sound: Boolean, en: Boolean) : FrameLayout(ctx) {
+class YoutubeView(ctx: Context, ui: Ui, id: String, sound: Boolean, en: Boolean, small: Boolean = false) : FrameLayout(ctx) {
     private val main = Handler(Looper.getMainLooper())
     private var web: WebView? = null
-    private val note = ui.text(34, ui.bold).apply { gravity = Gravity.CENTER; setLineSpacing(0f, 1.2f); setPadding(ui.px(120), 0, ui.px(120), 0) }
+    private val note = ui.text(if (small) 20 else 34, ui.bold).apply { gravity = Gravity.CENTER; setLineSpacing(0f, 1.2f); ui.px(if (small) 16 else 120).let { setPadding(it, 0, it, 0) } }
 
     init {
         setBackgroundColor(Color.BLACK)

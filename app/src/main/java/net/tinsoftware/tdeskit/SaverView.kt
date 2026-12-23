@@ -33,7 +33,7 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
     private val accent = Color.parseColor(c.accent)
     private val video = c.layout == "video"
     private val yt = c.youtubeId()?.let { YoutubeView(ctx, ui, it, c.videoSound, c.lang == "en") }
-    private val bg = BackgroundView(ctx, c, Store.mediaFiles().let { l -> if (yt != null) emptyList() else if (video) l.filter { Store.kind(it.name) == "video" }.ifEmpty { l } else l }, video)
+    private val bg = BackgroundView(ctx, c, Store.mediaFiles().let { l -> if (yt != null) emptyList() else if (video) l.filter { Store.kind(it.name) == "video" }.ifEmpty { l } else c.backFiles(l) }, video)
     private val effect = if (c.effect == "none") null else EffectView(ctx, c.effect)
     @SuppressLint("WrongConstant")   // hằng của Layout và LineBreaker (Android 10+) cùng giá trị
     private val greeting = ui.shadow(ui.text(170, ui.head, ink)).apply { breakStrategy = android.text.Layout.BREAK_STRATEGY_BALANCED; gravity = Gravity.CENTER; setPadding(ui.px(48), 0, ui.px(48), 0) }   // nét chữ viết tay vươn ra ngoài bề rộng của chữ
@@ -72,6 +72,8 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
     /** Có cột widget bên phải thì phần còn lại thu về bên trái. */
     private val panel = Widgets.active(c) && !wideLayout(c)
     private val widgets = if (Widgets.active(c)) WidgetsView(ctx, ui, c) else null
+    /** Ô video của widget: chỗ và cỡ theo nét 'v'. */
+    private var clip: View? = null
 
     init {
         setBackgroundColor(Color.BLACK)
@@ -94,9 +96,16 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
             else -> corner()
         }
         widgets?.let { addView(it, LayoutParams(-1, -1)) }
+        if (c.widgetVideo()) {
+            val id = if (c.wvSrc == "youtube") Occasion.youtubeId(c.wvLink) else null
+            val file = if (c.wvSrc == "file") c.widgetFile(Store.mediaFiles()) else null
+            clip = if (id != null) YoutubeView(ctx, ui, id, c.wvSound, c.lang == "en", true)
+                else if (file != null) BackgroundView(ctx, c, listOf(file), big = true, clip = true, sound = c.wvSound) else null
+            clip?.let { v -> v.visibility = View.INVISIBLE; addView(v, LayoutParams(1, 1)) }
+        }
         if (panel) weather.visibility = View.GONE
         tick()
-        Music.play(ctx, if (c.music && !(video && c.videoSound)) Store.songs() else emptyList(), c.musicVol)
+        Music.play(ctx, if (c.music && !(video && c.videoSound) && !(clip != null && c.wvSound)) Store.songs() else emptyList(), c.musicVol)
     }
 
     /** Cột luôn cao đúng bằng nội dung, kể cả khi cao hơn màn hình – [onLayout] sẽ co lại. */
@@ -132,7 +141,7 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
 
     private fun brand(g: Int, logoH: Int, logoW: Int): LinearLayout = column(g, true).apply {
         if (Store.logo.exists()) {
-            Ui.decode(Store.logo, ui.px(logoW), ui.px(logoH))?.let { b ->
+            Ui.logo(Store.logo, c, ui.px(logoW), ui.px(logoH))?.let { b ->
                 addView(ImageView(context).apply {
                     setImageBitmap(b)
                     adjustViewBounds = true
@@ -193,7 +202,7 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
     /** Bảng tin: một dải thương hiệu + giờ ở trên, ba cột widget bên dưới. */
     private fun board() {
         val row = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL; clipChildren = false }
-        if (Store.logo.exists()) Ui.decode(Store.logo, ui.px(420), ui.px(130))?.let { b ->
+        if (Store.logo.exists()) Ui.logo(Store.logo, c, ui.px(420), ui.px(130))?.let { b ->
             val s = scale(b.width, b.height, 420, 130)
             row.addView(ImageView(context).apply { setImageBitmap(b) },
                 LinearLayout.LayoutParams(Math.round(b.width * s), Math.round(b.height * s)).apply { marginEnd = ui.px(36) })
@@ -220,7 +229,7 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
         greetSub.maxWidth = ui.px(w)
         val mid = column(Gravity.CENTER_HORIZONTAL, true)
         fitMid = mid
-        if (Store.logo.exists()) Ui.decode(Store.logo, ui.px(620), ui.px(170))?.let { b ->
+        if (Store.logo.exists()) Ui.logo(Store.logo, c, ui.px(620), ui.px(170))?.let { b ->
             val s = scale(b.width, b.height, 620, 170)
             mid.addView(ImageView(context).apply { setImageBitmap(b) }, LinearLayout.LayoutParams(Math.round(b.width * s), Math.round(b.height * s)))
         } else if (c.company.isNotEmpty()) mid.addView(ui.shadow(ui.text(44, ui.bold, soft)).apply { text = c.company; gravity = Gravity.CENTER; maxLines = 2 })
@@ -237,7 +246,7 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
     /** Video chiếm cả màn hình, một dải nhỏ ở đáy. YouTube thì dải này nằm ngoài khung phát. */
     private fun video() {
         val row = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL; clipChildren = false }
-        if (Store.logo.exists()) Ui.decode(Store.logo, ui.px(380), ui.px(92))?.let { b ->
+        if (Store.logo.exists()) Ui.logo(Store.logo, c, ui.px(380), ui.px(92))?.let { b ->
             val s = scale(b.width, b.height, 380, 92)
             row.addView(ImageView(context).apply { setImageBitmap(b) }, LinearLayout.LayoutParams(Math.round(b.width * s), Math.round(b.height * s)).apply { marginEnd = ui.px(36) })
         }
@@ -355,6 +364,7 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
             val s = w?.let { Sky.of(it.symbol, c.lang) }
             v.update(t, Widgets.Wx(w?.let { "${it.temp}°" } ?: "–°",
                 listOf(c.place, s?.second ?: "").filter { it.isNotEmpty() }.joinToString(" · "), ""), s?.first ?: R.drawable.ic_cloud, Live.extra(t))
+            placeClip()
         }
         weather.visibility = if (w == null || widgets != null || video) View.GONE else View.VISIBLE
         if (w != null) {
@@ -424,7 +434,7 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
     private fun drift() {
         val x = ui.px(Random.nextInt(-14, 15)).toFloat()
         val y = ui.px(Random.nextInt(-10, 11)).toFloat()
-        listOfNotNull(front, widgets).forEach { it.animate().translationX(x).translationY(y).setDuration(4000).start() }
+        listOfNotNull(front, widgets, clip).forEach { it.animate().translationX(x).translationY(y).setDuration(4000).start() }
     }
 
     private fun jump(v: View) {
@@ -437,12 +447,28 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
         }.start()
     }
 
+    private fun placeClip() {
+        val v = clip ?: return
+        val o = widgets?.ops?.find { it.kind == 'v' }
+        v.visibility = if (o == null) View.INVISIBLE else View.VISIBLE
+        if (o == null) return
+        val p = v.layoutParams as LayoutParams
+        val l = ui.px(o.x)
+        val t = ui.px(o.y)
+        val w = ui.px(o.x + o.w) - l
+        val h = ui.px(o.y + o.h) - t
+        if (p.leftMargin == l && p.topMargin == t && p.width == w && p.height == h) return
+        v.layoutParams = LayoutParams(w, h).apply { leftMargin = l; topMargin = t }
+    }
+
     fun stop() {
         main.removeCallbacksAndMessages(null)
         run?.cancel()
-        listOf(notice, front, floating, widgets).forEach { it?.animate()?.cancel() }
+        listOf(notice, front, floating, widgets, clip).forEach { it?.animate()?.cancel() }
         effect?.stop()
         yt?.stop()
+        (clip as? YoutubeView)?.stop()
+        (clip as? BackgroundView)?.stop()
         bg.stop()
         Music.release()
     }
@@ -473,7 +499,8 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
 /** Vẽ các nét do [Widgets] tính, co theo màn hình thật. */
 @SuppressLint("ViewConstructor")
 class WidgetsView(ctx: Context, private val ui: Ui, private val c: Config) : View(ctx) {
-    private var ops = emptyList<Op>()
+    var ops = emptyList<Op>()
+        private set
     private val ink = Color.parseColor(c.textColor)
     private var key = ""
     private var icon = 0
@@ -499,6 +526,10 @@ class WidgetsView(ctx: Context, private val ui: Ui, private val c: Config) : Vie
                 fill.color = o.color
                 val r = ui.px(o.size).toFloat()
                 cv.drawRoundRect(ui.px(o.x).toFloat(), ui.px(o.y).toFloat(), ui.px(o.x + o.w).toFloat(), ui.px(o.y + o.h).toFloat(), r, r, fill)
+            }
+            'v' -> {
+                fill.color = o.color
+                cv.drawRect(ui.px(o.x).toFloat(), ui.px(o.y).toFloat(), ui.px(o.x + o.w).toFloat(), ui.px(o.y + o.h).toFloat(), fill)
             }
             'i' -> context.getDrawable(icon)?.apply { setBounds(ui.px(o.x), ui.px(o.y), ui.px(o.x + o.w), ui.px(o.y + o.h)); draw(cv) }
             'q' -> {

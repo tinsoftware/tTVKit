@@ -3,7 +3,12 @@ package net.tinsoftware.tdeskit
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.BitmapShader
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.widget.ImageView
@@ -70,6 +75,28 @@ class Ui(val ctx: Context, set: String = "tech") {
             val n = m.width * k
             val px = IntArray(n * n) { if (m.get(it % n / k, it / n / k)) Color.BLACK else Color.WHITE }
             return Bitmap.createBitmap(px, n, n, Bitmap.Config.RGB_565)
+        }
+
+        /** Logo vừa khung [w]×[h], đã thêm nền, bo góc, làm mờ theo cấu hình (khớp `RasterLogo` của tDesKit PC). */
+        fun logo(f: File, c: Config, w: Int, h: Int): Bitmap? {
+            val b = decode(f, w, h) ?: return null
+            if (c.logoRound == 0 && c.logoFade == 0 && !c.logoPlate) return b
+            val pad = if (c.logoPlate) minOf(b.width, b.height) * 0.14f else 0f
+            val k = minOf(w / (b.width + 2 * pad), h / (b.height + 2 * pad))
+            val ow = maxOf(1, Math.round((b.width + 2 * pad) * k))
+            val oh = maxOf(1, Math.round((b.height + 2 * pad) * k))
+            val flat = Bitmap.createBitmap(ow, oh, Bitmap.Config.ARGB_8888)
+            Canvas(flat).apply {
+                if (c.logoPlate) drawColor(Color.WHITE)
+                drawBitmap(b, null, RectF(pad * k, pad * k, ow - pad * k, oh - pad * k), Paint(Paint.FILTER_BITMAP_FLAG))
+            }
+            val out = Bitmap.createBitmap(ow, oh, Bitmap.Config.ARGB_8888)
+            val r = minOf(ow, oh) * c.logoRound / 100f
+            Canvas(out).drawRoundRect(RectF(0f, 0f, ow.toFloat(), oh.toFloat()), r, r, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = BitmapShader(flat, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+                alpha = 255 * (100 - c.logoFade) / 100
+            })
+            return out
         }
 
         /** Đọc ảnh đã thu nhỏ vừa đủ phủ khung – ảnh rất lớn không làm hết bộ nhớ TV. */

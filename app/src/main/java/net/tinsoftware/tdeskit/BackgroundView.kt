@@ -21,7 +21,8 @@ import kotlin.math.max
 
 /** Nền chuyển màu hoặc trình chiếu ảnh / video. [big] = bố cục video: không làm tối, có thể mở tiếng, video khác tỉ lệ thì giữ đủ khung. */
 @SuppressLint("ViewConstructor")
-class BackgroundView(ctx: Context, private val c: Config, files: List<File>, private val big: Boolean = false) : FrameLayout(ctx) {
+class BackgroundView(ctx: Context, private val c: Config, files: List<File>, private val big: Boolean = false,
+    /** ô video của widget: nền đen, không lớp phủ. */ private val clip: Boolean = false, private val sound: Boolean = big && c.videoSound) : FrameLayout(ctx) {
     private val main = Handler(Looper.getMainLooper())
     private val pool = Executors.newSingleThreadExecutor()
     private val ui = Ui(ctx)
@@ -38,10 +39,11 @@ class BackgroundView(ctx: Context, private val c: Config, files: List<File>, pri
             GradientDrawable.Orientation.TL_BR,
             intArrayOf(Color.parseColor(c.color1), Color.parseColor(c.color2)),
         )
+        if (clip) setBackgroundColor(Color.BLACK)
         if (c.bgMode != "media" && !big) list = emptyList()
         if (list.isEmpty() && c.bgStyle != "plain") pattern()
         val dim = View(ctx)
-        if (list.isNotEmpty()) {
+        if (list.isNotEmpty() && !clip) {
             // lớp phủ tối để chữ luôn đọc được trên ảnh sáng: đều cả khung + đậm hơn ở mép trên / dưới
             val a = if (big) 0 else c.dim * 255 / 100
             val edge = (a + 90).coerceAtMost(225) shl 24
@@ -120,7 +122,7 @@ class BackgroundView(ctx: Context, private val c: Config, files: List<File>, pri
                 try {
                     mp.setDataSource(f.path)
                     mp.setSurface(Surface(st))
-                    (if (big && c.videoSound) 1f else 0f).let { v -> mp.setVolume(v, v) }
+                    (if (sound) 1f else 0f).let { v -> mp.setVolume(v, v) }
                     mp.isLooping = list.size == 1
                     mp.setOnVideoSizeChangedListener { _, vw, vh -> crop(tv, vw, vh) }
                     mp.setOnPreparedListener {
@@ -136,7 +138,9 @@ class BackgroundView(ctx: Context, private val c: Config, files: List<File>, pri
                 }
             }
 
-            override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) {}
+            override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) {
+                runCatching { player?.let { crop(tv, it.videoWidth, it.videoHeight) } }
+            }
             override fun onSurfaceTextureUpdated(st: SurfaceTexture) {}
             override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
                 release(st)

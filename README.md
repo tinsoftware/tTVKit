@@ -9,9 +9,9 @@ Một APK, không cần tài khoản, không cần máy chủ, không quảng c�
 
 ## tTVKit
 
-- **Màn hình chờ:** logo, tên, khẩu hiệu, màu; nền chuyển màu hoặc ảnh / video; đồng hồ, ngày dương – âm lịch, thời tiết;
+- **Màn hình chờ:** logo (bo góc, làm mờ, nền trắng phía sau), tên, khẩu hiệu, màu; nền chuyển màu hoặc ảnh / video; đồng hồ, ngày dương – âm lịch, thời tiết;
   thông báo theo khung giờ và ngày; mã QR Wi-Fi khách hoặc liên kết; 4 bố cục (có bảng tin ba cột, và kiểu đổi chỗ liên tục cho TV OLED).
-- **Widget:** lời chào khách, lịch tháng, lịch tuần, lịch vạn niên, đếm ngược, ngày lễ và ngày riêng sắp tới, trích dẫn, giờ thế giới, QR kết nối Wi-Fi, sinh nhật nhân viên, lịch phòng họp, QR chuyển khoản (VietQR), tỷ giá và giá vàng, đếm giờ, bảng tỉ số, QR gửi lời chúc, số đang gọi; thông báo dạng chữ chạy.
+- **Widget** (tự xếp, hoặc kéo thả đặt chỗ và đổi cỡ trên tDesKit PC): video lặp lại (tệp hoặc YouTube), lời chào khách, lịch tháng, lịch tuần, lịch vạn niên, đếm ngược, ngày lễ và ngày riêng sắp tới, trích dẫn, giờ thế giới, QR kết nối Wi-Fi, sinh nhật nhân viên, lịch phòng họp, QR chuyển khoản (VietQR), tỷ giá và giá vàng, đếm giờ, bảng tỉ số, QR gửi lời chúc, số đang gọi; thông báo dạng chữ chạy.
 - **Thực đơn, bảng giá:** gõ hoặc dán từ Excel, tự chia cột và lật trang; báo *Hết* món nào thì TV đổi ngay.
 - **Lịch phát:** đúng giờ, đúng ngày thì tự đổi sang thực đơn, video, bố cục hay mẫu dịp lễ khác rồi tự về; có thể cho tự đổi mẫu theo Tết, Giáng sinh… Cấu hình gốc không bị sửa.
 - **Bố cục mẫu:** tối giản, lễ tân, phòng họp, văn phòng, cửa hàng, gia đình, khách sạn, quán cà phê, lớp học, giờ thế giới, lịch vạn niên, di chuyển. Đang xem màn hình thì bấm **trái / phải** trên remote để chuyển; vòng chuyển có *Bản của bạn* để quay về màn hình đã soạn.
@@ -38,7 +38,7 @@ Một APK, không cần tài khoản, không cần máy chủ, không quảng c�
 
 ```bash
 adb connect <IP-TV>:5555
-adb install -r tDesKit-TV-0.7.0.apk
+adb install -r tDesKit-TV-0.8.0.apk
 adb shell pm grant net.tinsoftware.tdeskit android.permission.WRITE_SECURE_SETTINGS
 ```
 

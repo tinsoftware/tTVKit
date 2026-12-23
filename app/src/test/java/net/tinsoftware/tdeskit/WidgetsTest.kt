@@ -26,6 +26,19 @@ class WidgetsTest {
         assertEquals(golden.readText(), made.toString())
     }
 
+    /** Chỗ tự đặt: đọc – ghi giữ nguyên, số quá giới hạn bị kéo về, đổi bố cục mẫu thì bỏ, bản tự chỉnh thì giữ. */
+    @Test fun boxes() {
+        val c = Config.from(JSONObject("""{"widgets":["week","video"],"wvFile":"a.mp4","boxes":[{"id":"week","x":5000,"y":-3,"s":999},{"id":"week","x":1},{"id":"la"}]}"""))
+        assertEquals(listOf(Box("week", 1919, 0, 250)), c.boxes)
+        assertEquals(c, Config.from(c.toJson()))
+        val (next, own) = Preset.step(c, null, true)
+        assertEquals(emptyList<Box>(), next.apply(c).boxes)
+        assertEquals(c, own!!.apply(next.apply(c)))
+        val files = listOf(File("a.mp4"), File("b.jpg"))
+        assertEquals("a.mp4", c.widgetFile(files)?.name)
+        assertEquals(listOf("b.jpg"), c.backFiles(files).map { it.name })
+    }
+
     /** Phần đổi liên tục của mẫu, để trong khóa "_x" (cấu hình bỏ qua khóa lạ). */
     private fun extra(j: JSONObject?): Widgets.Extra = if (j == null) Widgets.Extra() else Widgets.Extra(
         j.optJSONObject("fx")?.let { f -> f.keys().asSequence().associateWith { f.getDouble(it) } } ?: emptyMap(), j.optString("fxDate"),

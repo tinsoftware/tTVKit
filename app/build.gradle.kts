@@ -11,7 +11,7 @@ android {
         minSdk = 23
         targetSdk = 35
         // 1.2.3 → mã 10203. TTVKIT_VERSION, TTVKIT_UPDATE_URL: chỉ để thử cập nhật (địa chỉ thử được phép là http)
-        val ver = System.getenv("TTVKIT_VERSION") ?: "0.7.0"
+        val ver = System.getenv("TTVKIT_VERSION") ?: "0.8.0"
         versionName = ver
         versionCode = ver.split('.').fold(0) { a, p -> a * 100 + p.toInt() }
         val testUrl = System.getenv("TTVKIT_UPDATE_URL")

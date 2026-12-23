@@ -546,13 +546,13 @@ class HomeActivity : Activity() {
         val ui = Ui(this, c.font)
         val ink = Color.parseColor(c.textColor)
         val root = FrameLayout(this)
-        bg = BackgroundView(this, c, Store.mediaFiles()).also { root.addView(it, FrameLayout.LayoutParams(-1, -1)) }
+        bg = BackgroundView(this, c, c.backFiles(Store.mediaFiles())).also { root.addView(it, FrameLayout.LayoutParams(-1, -1)) }
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(ui.px(96), ui.px(60), ui.px(96), 0)
         }
         val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        if (Store.logo.exists()) Ui.decode(Store.logo, ui.px(420), ui.px(120))?.let {
+        if (Store.logo.exists()) Ui.logo(Store.logo, c, ui.px(420), ui.px(120))?.let {
             header.addView(ImageView(this).apply {
                 setImageBitmap(it); scaleType = ImageView.ScaleType.FIT_START; adjustViewBounds = true
             }, LinearLayout.LayoutParams(-2, ui.px(120)).apply { marginEnd = ui.px(30) })

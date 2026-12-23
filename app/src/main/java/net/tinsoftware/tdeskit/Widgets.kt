@@ -46,9 +46,10 @@ object Widgets {
     private class Special(val name: String, val off: Boolean)
 
     val ALL = listOf("welcome", "month", "week", "almanac", "countdown", "upcoming", "quote", "world", "wifi",
-        "birthday", "rooms", "bank", "rates", "timer", "score", "guest", "queue")
+        "birthday", "rooms", "bank", "rates", "timer", "score", "guest", "queue", "video")
     const val COL = 560
     private const val GAP = 24
+    private const val MIN_PCT = 75
     private const val WHITE = 0xFFFFFFFF.toInt()
     private const val SOFT = 0xFFE2E8F0.toInt()
     private const val DIM = 0xFF94A3B8.toInt()
@@ -173,6 +174,7 @@ object Widgets {
 
     fun build(c: Config, now: Now, wx: Wx, x: Extra = Extra()): Result {
         val out = ArrayList<Op>()
+        val free = ArrayList<Op>()   // widget tự đặt chỗ: không theo cột, vẽ sau cùng
         val dropped = ArrayList<String>()
         if (!active(c)) return Result(out, dropped)
         if (c.layout == "menu") return Result(menu(c, x), dropped)
@@ -182,18 +184,34 @@ object Widgets {
         val top = if (board) 250 else 64
         val xs = if (board) intArrayOf(96, 96 + COL + GAP, 96 + 2 * (COL + GAP)) else intArrayOf(1920 - 96 - COL)
         val ys = IntArray(xs.size) { top }
+        // một cột: hơi thiếu chỗ thì thu nhỏ cả cột, tới [MIN_PCT] mới bỏ bớt widget
+        val limit = if (board) bottom else top + (bottom - top) * 100 / MIN_PCT
         for (id in (if (c.weather) listOf("weather") else emptyList()) + c.widgets) {
             val card = Card()
             if (!card.fill(id, c, now, wx, x)) continue
-            val i = ys.indices.firstOrNull { ys[it] + card.h <= bottom }
+            val box = c.boxes.find { it.id == id }
+            if (box != null) {
+                val x0 = minOf(box.x, 1920 - COL * box.s / 100).coerceAtLeast(0)
+                val y0 = minOf(box.y, 1080 - card.h * box.s / 100).coerceAtLeast(0)
+                free += Op('r', x0, y0, COL * box.s / 100, card.h * box.s / 100, 18 * box.s / 100, 'r', 0, 0, CARD, id)
+                card.ops.forEach { free += Op(it.kind, x0 + it.x * box.s / 100, y0 + it.y * box.s / 100, it.w * box.s / 100, it.h * box.s / 100, it.size * box.s / 100, it.font, it.align, it.lines, it.color, it.text) }
+                continue
+            }
+            val i = ys.indices.firstOrNull { ys[it] + card.h <= limit }
             if (i == null) { dropped += id; continue }
-            out += Op('r', xs[i], ys[i], COL, card.h, 18, 'r', 0, 0, CARD, "")
+            out += Op('r', xs[i], ys[i], COL, card.h, 18, 'r', 0, 0, CARD, id)
             card.ops.forEach { out += Op(it.kind, it.x + xs[i], it.y + ys[i], it.w, it.h, it.size, it.font, it.align, it.lines, it.color, it.text) }
             ys[i] += card.h + GAP
         }
+        val used = ys[0] - GAP - top
+        if (!board && used > bottom - top) {
+            val p = (bottom - top) * 100 / used
+            val right = xs[0] + COL
+            return Result(out.map { Op(it.kind, right - (right - it.x) * p / 100, top + (it.y - top) * p / 100, it.w * p / 100, it.h * p / 100, it.size * p / 100, it.font, it.align, it.lines, it.color, it.text) } + free, dropped)
+        }
         // bố cục giữa: cột widget cũng nằm giữa theo chiều cao
         val dy = if (c.layout == "center" && ys[0] > top) (bottom - ys[0] + GAP) / 2 else 0
-        return Result(if (dy == 0) out else out.map { Op(it.kind, it.x, it.y + dy, it.w, it.h, it.size, it.font, it.align, it.lines, it.color, it.text) }, dropped)
+        return Result((if (dy == 0) out else out.map { Op(it.kind, it.x, it.y + dy, it.w, it.h, it.size, it.font, it.align, it.lines, it.color, it.text) }) + free, dropped)
     }
 
     private fun group(digits: String, en: Boolean): String {
@@ -584,6 +602,12 @@ object Widgets {
                     t(214, 146, 318, 40, 20, 'r', 0, SOFT, if (en) "Same Wi-Fi, then scan" else "Vào cùng Wi-Fi rồi quét mã")
                     h = 210
                 }
+                // khung hình thật do SaverView đặt đè lên ô 'v'
+                "video" -> {
+                    ops += Op('v', 0, 0, COL, 315, 18, 'r', 0, 0, 0xFF000000.toInt(), c.wvSrc)
+                    t(28, 130, 504, 56, 32, 'b', 1, DIM, if (c.wvSrc == "youtube") "YouTube" else "Video")
+                    h = 315
+                }
                 "queue" -> {
                     if (x.queue.isEmpty()) return false
                     t(28, 22, 504, 38, 26, 'b', 0, acc, if (en) "NOW SERVING" else "ĐANG MỜI SỐ")
@@ -643,16 +667,17 @@ object Widgets {
 class Preset(
     val id: String, val vi: String, val en: String, private val layout: String, private val widgets: List<String>,
     private val clock: Boolean, private val date: Boolean, private val lunar: Boolean, private val ticker: Boolean,
+    private val boxes: List<Box> = emptyList(),
 ) {
-    fun apply(c: Config) = c.copy(layout = layout, widgets = widgets, clock = clock, date = date, lunar = lunar, ticker = ticker)
-    fun toJson(): JSONObject = JSONObject().put("layout", layout).put("widgets", JSONArray(widgets))
+    fun apply(c: Config) = c.copy(layout = layout, widgets = widgets, boxes = boxes, clock = clock, date = date, lunar = lunar, ticker = ticker)
+    fun toJson(): JSONObject = JSONObject().put("layout", layout).put("widgets", JSONArray(widgets)).put("boxes", Box.json(boxes))
         .put("clock", clock).put("date", date).put("lunar", lunar).put("ticker", ticker)
     fun matches(c: Config) = apply(c) == c
 
     companion object {
         private const val OWN = "own"
 
-        fun own(c: Config) = Preset(OWN, "Bản của bạn", "Your layout", c.layout, c.widgets, c.clock, c.date, c.lunar, c.ticker)
+        fun own(c: Config) = Preset(OWN, "Bản của bạn", "Your layout", c.layout, c.widgets, c.clock, c.date, c.lunar, c.ticker, c.boxes)
 
         /**
          * Bấm trái / phải trên remote: đi vòng qua các bố cục mẫu và bản người dùng tự chỉnh. [own] là bản tự chỉnh đã nhớ.

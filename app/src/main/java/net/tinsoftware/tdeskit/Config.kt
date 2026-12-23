@@ -28,16 +28,25 @@ data class Notice(val text: String, val from: String, val to: String, val days: 
     }
 }
 
+/** Widget người dùng tự đặt chỗ: góc trái trên theo khung 1920 × 1080, cỡ theo phần trăm. */
+data class Box(val id: String, val x: Int, val y: Int, val s: Int) {
+    companion object {
+        fun json(l: List<Box>) = JSONArray(l.map { JSONObject().put("id", it.id).put("x", it.x).put("y", it.y).put("s", it.s) })
+    }
+}
+
 data class Config(
     val company: String, val slogan: String, val accent: String,
     val layout: String,
+    /** Logo: bo góc (% cạnh ngắn, 50 = bầu dục), làm mờ (%), nền trắng phía sau. */
+    val logoRound: Int, val logoFade: Int, val logoPlate: Boolean,
     val bgMode: String, val color1: String, val color2: String,
     val slideSec: Int, val motion: Boolean, val shuffle: Boolean, val dim: Int,
     val clock: Boolean, val clock24: Boolean, val date: Boolean, val lunar: Boolean, val lang: String,
     val weather: Boolean, val place: String, val lat: Double, val lon: Double,
     val notices: List<Notice>, val noticeSec: Int,
     val qr: String, val qrLabel: String, val qrLink: String, val ssid: String, val wifiPass: String,
-    val widgets: List<String>, val welcome: String, val quotes: String, val dates: String,
+    val widgets: List<String>, val boxes: List<Box>, val wvSrc: String, val wvFile: String, val wvLink: String, val wvSound: Boolean, val welcome: String, val quotes: String, val dates: String,
     val world1: String, val world2: String, val world3: String, val world4: String, val ticker: Boolean,
     val font: String, val textColor: String, val clockColor: String, val clockStyle: String, val clockSec: Boolean, val bgStyle: String,
     val occasion: String, val greeting: String, val greetSub: String, val greetCount: Boolean, val effect: String,
@@ -57,6 +66,17 @@ data class Config(
     /** Video YouTube đang dùng cho bố cục video; null = phát tệp trên TV. */
     fun youtubeId(): String? = if (layout == "video" && videoSrc == "youtube") Occasion.youtubeId(youtube) else null
 
+    /** Widget Video đang hiện trên màn hình. */
+    fun widgetVideo() = "video" in widgets && Widgets.active(this) && layout != "menu"
+
+    /** Tệp cho widget Video: tệp đã chọn, không còn thì video đầu tiên. */
+    fun widgetFile(files: List<java.io.File>): java.io.File? =
+        files.find { it.name == wvFile } ?: files.find { Store.kind(it.name) == "video" }
+
+    /** Ảnh / video làm nền: bỏ video đã chọn riêng cho widget. */
+    fun backFiles(files: List<java.io.File>) =
+        if (widgetVideo() && wvSrc == "file" && wvFile.isNotEmpty()) files.filter { it.name != wvFile } else files
+
     /** Nội dung mã QR trên màn hình chờ; null = không hiện. */
     fun qrContent(): String? = when (qr) {
         "link" -> qrLink.ifBlank { null }
@@ -73,6 +93,7 @@ data class Config(
 
     fun toJson(): JSONObject = JSONObject()
         .put("company", company).put("slogan", slogan).put("accent", accent).put("layout", layout)
+        .put("logoRound", logoRound).put("logoFade", logoFade).put("logoPlate", logoPlate)
         .put("bgMode", bgMode).put("color1", color1).put("color2", color2)
         .put("slideSec", slideSec).put("motion", motion).put("shuffle", shuffle).put("dim", dim)
         .put("clock", clock).put("clock24", clock24).put("date", date).put("lunar", lunar).put("lang", lang)
@@ -82,7 +103,8 @@ data class Config(
         }))
         .put("noticeSec", noticeSec)
         .put("qr", qr).put("qrLabel", qrLabel).put("qrLink", qrLink).put("ssid", ssid).put("wifiPass", wifiPass)
-        .put("widgets", JSONArray(widgets)).put("welcome", welcome).put("quotes", quotes).put("dates", dates)
+        .put("widgets", JSONArray(widgets)).put("boxes", Box.json(boxes))
+        .put("wvSrc", wvSrc).put("wvFile", wvFile).put("wvLink", wvLink).put("wvSound", wvSound).put("welcome", welcome).put("quotes", quotes).put("dates", dates)
         .put("world1", world1).put("world2", world2).put("world3", world3).put("world4", world4).put("ticker", ticker)
         .put("font", font).put("textColor", textColor).put("clockColor", clockColor)
         .put("clockStyle", clockStyle).put("clockSec", clockSec).put("bgStyle", bgStyle)
@@ -113,6 +135,15 @@ data class Config(
             }
             val wid = ArrayList<String>()
             j.optJSONArray("widgets")?.let { a -> for (i in 0 until minOf(a.length(), 20)) a.optString(i).let { if (it in Widgets.ALL && it !in wid) wid += it } }
+            val boxes = ArrayList<Box>()
+            j.optJSONArray("boxes")?.let { a ->
+                for (i in 0 until minOf(a.length(), 40)) {
+                    val o = a.optJSONObject(i) ?: continue
+                    val id = o.optString("id")
+                    if ((id == "weather" || id in Widgets.ALL) && boxes.none { it.id == id })
+                        boxes += Box(id, o.optInt("x").coerceIn(0, 1919), o.optInt("y").coerceIn(0, 1079), o.optInt("s", 100).coerceIn(40, 250))
+                }
+            }
             val world = Array(4) { k -> j.optString("world${k + 1}", if (k == 0 && !j.has("world1")) "tokyo" else if (k == 1 && !j.has("world2")) "london" else if (k == 2 && !j.has("world3")) "newyork" else "")
                 .let { id -> if (Widgets.CITIES.any { it.id == id }) id else "" } }
             fun text(k: String, max: Int = 3000, def: String = "") = str(k, max, def).replace("\r", "")
@@ -130,6 +161,7 @@ data class Config(
             return Config(
                 company = str("company", 80), slogan = str("slogan", 160), accent = hex("accent", "#3D9BFF"),
                 layout = pick("layout", "corner", "center", "board", "float", "greet", "video", "menu"),
+                logoRound = num("logoRound", 0.0, 0.0, 50.0).toInt(), logoFade = num("logoFade", 0.0, 0.0, 90.0).toInt(), logoPlate = j.optBoolean("logoPlate", false),
                 bgMode = pick("bgMode", "gradient", "media"),
                 color1 = hex("color1", "#0F172A"), color2 = hex("color2", "#1D4ED8"),
                 slideSec = num("slideSec", 12.0, 5.0, 600.0).toInt(),
@@ -143,7 +175,8 @@ data class Config(
                 notices = notices, noticeSec = num("noticeSec", 10.0, 4.0, 120.0).toInt(),
                 qr = pick("qr", "none", "link", "wifi"), qrLabel = str("qrLabel", 60),
                 qrLink = str("qrLink", 500), ssid = str("ssid", 64), wifiPass = j.optString("wifiPass").take(64),
-                widgets = wid, welcome = str("welcome", 120), quotes = text("quotes"), dates = text("dates"),
+                widgets = wid, boxes = boxes,
+                wvSrc = pick("wvSrc", "file", "youtube"), wvFile = str("wvFile", 200), wvLink = str("wvLink", 300), wvSound = j.optBoolean("wvSound", false), welcome = str("welcome", 120), quotes = text("quotes"), dates = text("dates"),
                 world1 = world[0], world2 = world[1], world3 = world[2], world4 = world[3], ticker = j.optBoolean("ticker", false),
                 font = pick("font", *Decor.FONTS.toTypedArray()), textColor = hex("textColor", "#FFFFFF"), clockColor = hex("clockColor", "#FFFFFF"),
                 clockStyle = pick("clockStyle", *Decor.CLOCKS.toTypedArray()), clockSec = j.optBoolean("clockSec", false),
