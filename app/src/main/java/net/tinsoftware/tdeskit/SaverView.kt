@@ -139,7 +139,13 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
     private fun column(g: Int, tall: Boolean = false) = (if (tall) Tall(context) else LinearLayout(context)).apply { orientation = LinearLayout.VERTICAL; gravity = g }
     private fun top(m: Int) = LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.px(m) }
 
-    private fun brand(g: Int, logoH: Int, logoW: Int): LinearLayout = column(g, true).apply {
+    /** Khung logo theo cỡ đã chọn, không vượt chỗ của bố cục (khớp `LogoFit` của tDesKit PC). */
+    private fun lw(w: Int, cap: Int = 1104) = minOf(w * c.logoSize / 100, cap)
+    private fun lh(h: Int, cap: Int = 480) = minOf(h * c.logoSize / 100, cap)
+
+    private fun brand(g: Int, h0: Int, w0: Int): LinearLayout = column(g, true).apply {
+        val logoH = lh(h0)
+        val logoW = lw(w0)
         if (Store.logo.exists()) {
             Ui.logo(Store.logo, c, ui.px(logoW), ui.px(logoH))?.let { b ->
                 addView(ImageView(context).apply {
@@ -155,13 +161,13 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
             }
         }
         if (c.company.isNotEmpty()) {
-            addView(ui.shadow(ui.text(if (g == Gravity.START) 52 else 76, ui.head, ink)).apply {
-                text = c.company; gravity = g; maxLines = 2; ellipsize = TextUtils.TruncateAt.END
+            addView(ui.name(c, if (g == Gravity.START) 52 else 76, ui.head, ink).apply {
+                gravity = g; maxLines = 2; ellipsize = TextUtils.TruncateAt.END
             }, top(22))
         }
         if (c.slogan.isNotEmpty()) {
-            addView(ui.shadow(ui.text(if (g == Gravity.START) 32 else 38, ui.body, soft)).apply {
-                text = c.slogan; gravity = g; maxLines = 2; ellipsize = TextUtils.TruncateAt.END
+            addView(ui.slogan(c, if (g == Gravity.START) 32 else 38, ui.body, soft).apply {
+                gravity = g; maxLines = 2; ellipsize = TextUtils.TruncateAt.END
             }, top(12))
         }
     }
@@ -202,14 +208,14 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
     /** Bảng tin: một dải thương hiệu + giờ ở trên, ba cột widget bên dưới. */
     private fun board() {
         val row = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL; clipChildren = false }
-        if (Store.logo.exists()) Ui.logo(Store.logo, c, ui.px(420), ui.px(130))?.let { b ->
-            val s = scale(b.width, b.height, 420, 130)
+        if (Store.logo.exists()) Ui.logo(Store.logo, c, ui.px(lw(420)), ui.px(lh(130, 160)))?.let { b ->
+            val s = scale(b.width, b.height, lw(420), lh(130, 160))
             row.addView(ImageView(context).apply { setImageBitmap(b) },
                 LinearLayout.LayoutParams(Math.round(b.width * s), Math.round(b.height * s)).apply { marginEnd = ui.px(36) })
         }
         row.addView(column(Gravity.START).apply {
-            if (c.company.isNotEmpty()) addView(ui.shadow(ui.text(50, ui.head, ink)).apply { text = c.company; maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
-            if (c.slogan.isNotEmpty()) addView(ui.shadow(ui.text(30, ui.body, soft)).apply { text = c.slogan; maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, top(6))
+            if (c.company.isNotEmpty()) addView(ui.name(c, 50, ui.head, ink, 145).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
+            if (c.slogan.isNotEmpty()) addView(ui.slogan(c, 30, ui.body, soft, 145).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, top(6))
         }, LinearLayout.LayoutParams(0, -2, 1f))
         row.addView(column(Gravity.END).apply {
             date.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, ui.px(30).toFloat())
@@ -229,10 +235,10 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
         greetSub.maxWidth = ui.px(w)
         val mid = column(Gravity.CENTER_HORIZONTAL, true)
         fitMid = mid
-        if (Store.logo.exists()) Ui.logo(Store.logo, c, ui.px(620), ui.px(170))?.let { b ->
-            val s = scale(b.width, b.height, 620, 170)
+        if (Store.logo.exists()) Ui.logo(Store.logo, c, ui.px(lw(620)), ui.px(lh(170)))?.let { b ->
+            val s = scale(b.width, b.height, lw(620), lh(170))
             mid.addView(ImageView(context).apply { setImageBitmap(b) }, LinearLayout.LayoutParams(Math.round(b.width * s), Math.round(b.height * s)))
-        } else if (c.company.isNotEmpty()) mid.addView(ui.shadow(ui.text(44, ui.bold, soft)).apply { text = c.company; gravity = Gravity.CENTER; maxLines = 2 })
+        } else if (c.company.isNotEmpty()) mid.addView(ui.name(c, 44, ui.bold, soft).apply { gravity = Gravity.CENTER; maxLines = 2 })
         mid.addView(greeting, top(if (mid.childCount > 0) 36 else 0))
         mid.addView(greetSub, top(26))
         mid.addView(count, top(34))
@@ -246,16 +252,16 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
     /** Video chiếm cả màn hình, một dải nhỏ ở đáy. YouTube thì dải này nằm ngoài khung phát. */
     private fun video() {
         val row = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL; clipChildren = false }
-        if (Store.logo.exists()) Ui.logo(Store.logo, c, ui.px(380), ui.px(92))?.let { b ->
-            val s = scale(b.width, b.height, 380, 92)
+        if (Store.logo.exists()) Ui.logo(Store.logo, c, ui.px(lw(380)), ui.px(lh(92, 116)))?.let { b ->
+            val s = scale(b.width, b.height, lw(380), lh(92, 116))
             row.addView(ImageView(context).apply { setImageBitmap(b) }, LinearLayout.LayoutParams(Math.round(b.width * s), Math.round(b.height * s)).apply { marginEnd = ui.px(36) })
         }
         val mid = FrameLayout(context)
         noticeBox()
         mid.addView(noticeBar, LayoutParams(-1, -2, Gravity.CENTER_VERTICAL))
         title = column(Gravity.START).apply {
-            if (c.company.isNotEmpty()) addView(ui.shadow(ui.text(44, ui.head, ink)).apply { text = c.company; maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
-            if (c.slogan.isNotEmpty()) addView(ui.shadow(ui.text(28, ui.body, soft)).apply { text = c.slogan; maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, top(4))
+            if (c.company.isNotEmpty()) addView(ui.name(c, 44, ui.head, ink, 120).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
+            if (c.slogan.isNotEmpty()) addView(ui.slogan(c, 28, ui.body, soft, 120).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, top(4))
         }.also { mid.addView(it, LayoutParams(-1, -2, Gravity.CENTER_VERTICAL)) }
         row.addView(mid, LinearLayout.LayoutParams(0, -1, 1f))
         row.addView(smallClock(Gravity.END), LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.px(36) })

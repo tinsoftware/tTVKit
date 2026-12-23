@@ -557,7 +557,7 @@ class HomeActivity : Activity() {
                 setImageBitmap(it); scaleType = ImageView.ScaleType.FIT_START; adjustViewBounds = true
             }, LinearLayout.LayoutParams(-2, ui.px(120)).apply { marginEnd = ui.px(30) })
         }
-        header.addView(ui.shadow(ui.text(46, ui.head, ink)).apply { text = c.company; maxLines = 1 }, LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(ui.name(c, 46, ui.head, ink, 145).apply { maxLines = 1 }, LinearLayout.LayoutParams(0, -2, 1f))
         val right = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.END }
         val clock = ui.shadow(ui.text(72, ui.head, Color.parseColor(c.clockColor)))
         val date = ui.shadow(ui.text(28, ui.bold, c.softColor()))

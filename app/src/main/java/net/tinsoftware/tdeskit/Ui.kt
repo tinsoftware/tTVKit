@@ -24,10 +24,7 @@ import kotlin.math.max
 class Ui(val ctx: Context, set: String = "tech") {
     private val dm = ctx.resources.displayMetrics
     private val k = minOf(dm.widthPixels / 1920f, dm.heightPixels / 1080f)
-    val head: Typeface = font(ctx, when (set) {
-        "modern" -> "TDK-ModernBold.ttf"; "serif" -> "TDK-Serif.ttf"; "round" -> "TDK-Round.ttf"
-        "hand" -> "TDK-Hand.ttf"; "poster" -> "TDK-Poster.ttf"; else -> "ChakraPetch-SemiBold.ttf"
-    })
+    val head: Typeface = headOf(ctx, set)
     val body: Typeface = font(ctx, when (set) { "tech" -> "Exo2-Regular.ttf"; "round" -> "TDK-Round.ttf"; else -> "TDK-Modern.ttf" })
     val bold: Typeface = font(ctx, when (set) { "tech" -> "Exo2-Bold.ttf"; "round" -> "TDK-Round.ttf"; else -> "TDK-ModernBold.ttf" })
 
@@ -41,6 +38,17 @@ class Ui(val ctx: Context, set: String = "tech") {
         setTextColor(color)
         includeFontPadding = false
     }
+
+    /** Tên công ty, một dòng hay nhiều dòng do chỗ gọi đặt. [cap]: cỡ lớn nhất (%) mà bố cục chứa được. */
+    fun name(c: Config, size: Int, face: Typeface, color: Int, cap: Int = 200) =
+        brand(size, minOf(c.nameSize, cap), c.nameOwn, c.nameFont, c.nameColor, face, color).apply { text = c.company }
+
+    /** Câu giới thiệu – như [name]. */
+    fun slogan(c: Config, size: Int, face: Typeface, color: Int, cap: Int = 200) =
+        brand(size, minOf(c.sloganSize, cap), c.sloganOwn, c.sloganFont, c.sloganColor, face, color).apply { text = c.slogan }
+
+    private fun brand(size: Int, pct: Int, own: Boolean, set: String, hex: String, face: Typeface, color: Int) =
+        shadow(text(Math.round(size * pct / 100f), if (own) headOf(ctx, set) else face, if (own) Color.parseColor(hex) else color))
 
     fun shadow(t: TextView) = t.apply { setShadowLayer(px(10).toFloat(), 0f, px(2).toFloat(), 0x99000000.toInt()) }
 
@@ -61,6 +69,12 @@ class Ui(val ctx: Context, set: String = "tech") {
         private val fonts = HashMap<String, Typeface>()
         private fun font(ctx: Context, name: String) =
             fonts.getOrPut(name) { runCatching { Typeface.createFromAsset(ctx.assets, "fonts/$name") }.getOrDefault(Typeface.DEFAULT) }
+
+        /** Phông tiêu đề của một bộ. */
+        private fun headOf(ctx: Context, set: String) = font(ctx, when (set) {
+            "modern" -> "TDK-ModernBold.ttf"; "serif" -> "TDK-Serif.ttf"; "round" -> "TDK-Round.ttf"
+            "hand" -> "TDK-Hand.ttf"; "poster" -> "TDK-Poster.ttf"; else -> "ChakraPetch-SemiBold.ttf"
+        })
 
         fun qrBitmap(content: String, size: Int): Bitmap {
             val hints = mutableMapOf<EncodeHintType, Any>(

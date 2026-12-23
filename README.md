@@ -9,7 +9,7 @@ Một APK, không cần tài khoản, không cần máy chủ, không quảng c�
 
 ## tTVKit
 
-- **Màn hình chờ:** logo (bo góc, làm mờ, nền trắng phía sau), tên, khẩu hiệu, màu; nền chuyển màu hoặc ảnh / video; đồng hồ, ngày dương – âm lịch, thời tiết;
+- **Màn hình chờ:** logo (đổi cỡ, bo góc, làm mờ, nền trắng phía sau), tên, khẩu hiệu (cỡ, phông, màu chung hoặc riêng), màu; nền chuyển màu hoặc ảnh / video; đồng hồ, ngày dương – âm lịch, thời tiết;
   thông báo theo khung giờ và ngày; mã QR Wi-Fi khách hoặc liên kết; 4 bố cục (có bảng tin ba cột, và kiểu đổi chỗ liên tục cho TV OLED).
 - **Widget** (tự xếp, hoặc kéo thả đặt chỗ và đổi cỡ trên tDesKit PC): video lặp lại (tệp hoặc YouTube), lời chào khách, lịch tháng, lịch tuần, lịch vạn niên, đếm ngược, ngày lễ và ngày riêng sắp tới, trích dẫn, giờ thế giới, QR kết nối Wi-Fi, sinh nhật nhân viên, lịch phòng họp, QR chuyển khoản (VietQR), tỷ giá và giá vàng, đếm giờ, bảng tỉ số, QR gửi lời chúc, số đang gọi; thông báo dạng chữ chạy.
 - **Thực đơn, bảng giá:** gõ hoặc dán từ Excel, tự chia cột và lật trang; báo *Hết* món nào thì TV đổi ngay.

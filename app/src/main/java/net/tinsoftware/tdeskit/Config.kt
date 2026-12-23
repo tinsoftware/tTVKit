@@ -36,10 +36,14 @@ data class Box(val id: String, val x: Int, val y: Int, val s: Int) {
 }
 
 data class Config(
-    val company: String, val slogan: String, val accent: String,
+    val company: String, val slogan: String,
+    /** Chữ riêng của tên và câu giới thiệu: cỡ (%), [nameOwn] bật thì dùng phông, màu riêng thay cho bộ chung. */
+    val nameSize: Int, val nameOwn: Boolean, val nameFont: String, val nameColor: String,
+    val sloganSize: Int, val sloganOwn: Boolean, val sloganFont: String, val sloganColor: String,
+    val accent: String,
     val layout: String,
-    /** Logo: bo góc (% cạnh ngắn, 50 = bầu dục), làm mờ (%), nền trắng phía sau. */
-    val logoRound: Int, val logoFade: Int, val logoPlate: Boolean,
+    /** Logo: cỡ (% cỡ mặc định), bo góc (% cạnh ngắn, 50 = bầu dục), làm mờ (%), nền trắng phía sau. */
+    val logoSize: Int, val logoRound: Int, val logoFade: Int, val logoPlate: Boolean,
     val bgMode: String, val color1: String, val color2: String,
     val slideSec: Int, val motion: Boolean, val shuffle: Boolean, val dim: Int,
     val clock: Boolean, val clock24: Boolean, val date: Boolean, val lunar: Boolean, val lang: String,
@@ -92,8 +96,11 @@ data class Config(
     private fun esc(v: String) = v.replace(Regex("([\\\\;,:\"])"), "\\\\$1")
 
     fun toJson(): JSONObject = JSONObject()
-        .put("company", company).put("slogan", slogan).put("accent", accent).put("layout", layout)
-        .put("logoRound", logoRound).put("logoFade", logoFade).put("logoPlate", logoPlate)
+        .put("company", company).put("slogan", slogan)
+        .put("nameSize", nameSize).put("nameOwn", nameOwn).put("nameFont", nameFont).put("nameColor", nameColor)
+        .put("sloganSize", sloganSize).put("sloganOwn", sloganOwn).put("sloganFont", sloganFont).put("sloganColor", sloganColor)
+        .put("accent", accent).put("layout", layout)
+        .put("logoSize", logoSize).put("logoRound", logoRound).put("logoFade", logoFade).put("logoPlate", logoPlate)
         .put("bgMode", bgMode).put("color1", color1).put("color2", color2)
         .put("slideSec", slideSec).put("motion", motion).put("shuffle", shuffle).put("dim", dim)
         .put("clock", clock).put("clock24", clock24).put("date", date).put("lunar", lunar).put("lang", lang)
@@ -159,9 +166,14 @@ data class Config(
             val apps = ArrayList<String>()
             j.optJSONArray("homeApps")?.let { a -> for (i in 0 until minOf(a.length(), 200)) apps += a.optString(i).take(200) }
             return Config(
-                company = str("company", 80), slogan = str("slogan", 160), accent = hex("accent", "#3D9BFF"),
+                company = str("company", 80), slogan = str("slogan", 160),
+                nameSize = num("nameSize", 100.0, 50.0, 200.0).toInt(), nameOwn = j.optBoolean("nameOwn", false),
+                nameFont = pick("nameFont", *Decor.FONTS.toTypedArray()), nameColor = hex("nameColor", "#FFFFFF"),
+                sloganSize = num("sloganSize", 100.0, 50.0, 200.0).toInt(), sloganOwn = j.optBoolean("sloganOwn", false),
+                sloganFont = pick("sloganFont", *Decor.FONTS.toTypedArray()), sloganColor = hex("sloganColor", "#FFFFFF"),
+                accent = hex("accent", "#3D9BFF"),
                 layout = pick("layout", "corner", "center", "board", "float", "greet", "video", "menu"),
-                logoRound = num("logoRound", 0.0, 0.0, 50.0).toInt(), logoFade = num("logoFade", 0.0, 0.0, 90.0).toInt(), logoPlate = j.optBoolean("logoPlate", false),
+                logoSize = num("logoSize", 100.0, 50.0, 200.0).toInt(), logoRound = num("logoRound", 0.0, 0.0, 50.0).toInt(), logoFade = num("logoFade", 0.0, 0.0, 90.0).toInt(), logoPlate = j.optBoolean("logoPlate", false),
                 bgMode = pick("bgMode", "gradient", "media"),
                 color1 = hex("color1", "#0F172A"), color2 = hex("color2", "#1D4ED8"),
                 slideSec = num("slideSec", 12.0, 5.0, 600.0).toInt(),
