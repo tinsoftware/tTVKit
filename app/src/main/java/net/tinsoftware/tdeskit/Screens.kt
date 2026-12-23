@@ -167,8 +167,10 @@ class PreviewActivity : ServedActivity() {
             dropCall()
             // chỉ sửa hồ sơ thì không dựng lại giữa lúc vòng đang quay
             if (event?.mode == mode && Live.spinning) return
+            val fresh = event?.mode != mode
             event?.stop()
             event = LiveView(this, Store.shown, mode).also(::setContentView)
+            if (fresh) event?.hint()
             return
         }
         event?.stop()
@@ -227,16 +229,37 @@ class PreviewActivity : ServedActivity() {
     override fun onBackPressed() { if (mode.isNotEmpty()) Live.act(org.json.JSONObject().put("op", "show").put("mode", "")) else if (!closeApps()) @Suppress("DEPRECATION") super.onBackPressed() }
 
     override fun onKeyDown(k: Int, e: android.view.KeyEvent?): Boolean {
-        if (mode.isNotEmpty()) return super.onKeyDown(k, e)
+        if (mode.isNotEmpty()) {
+            val name = when (k) {
+                android.view.KeyEvent.KEYCODE_DPAD_LEFT -> "left"
+                android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> "right"
+                android.view.KeyEvent.KEYCODE_DPAD_UP -> "up"
+                android.view.KeyEvent.KEYCODE_DPAD_DOWN -> "down"
+                else -> ""
+            }
+            // giữ phím chỉ lặp khi chỉnh giờ, điểm; không để lỡ gọi liền nhiều số
+            if (name.isNotEmpty()) { if (e?.repeatCount == 0 || mode == "timer" || mode == "score") event?.key(name); return true }
+            if (isOk(k)) { if (e?.repeatCount == 0) e.startTracking(); return true }
+            return super.onKeyDown(k, e)
+        }
         if (k == android.view.KeyEvent.KEYCODE_DPAD_DOWN) { openApps(); return true }
         if (k == android.view.KeyEvent.KEYCODE_DPAD_UP && closeApps()) return true
         return super.onKeyDown(k, e)
     }
 
+    private fun isOk(k: Int) = k == android.view.KeyEvent.KEYCODE_DPAD_CENTER || k == android.view.KeyEvent.KEYCODE_ENTER || k == android.view.KeyEvent.KEYCODE_NUMPAD_ENTER
+
+    override fun onKeyLongPress(k: Int, e: android.view.KeyEvent?): Boolean {
+        val v = event
+        if (v == null || !isOk(k) || v.mode != "score") return super.onKeyLongPress(k, e)
+        v.key("hold")
+        return true
+    }
+
     override fun onKeyUp(k: Int, e: android.view.KeyEvent?): Boolean {
         if (bar != null) return super.onKeyUp(k, e)
         event?.let {
-            if (k == android.view.KeyEvent.KEYCODE_DPAD_CENTER || k == android.view.KeyEvent.KEYCODE_ENTER || k == android.view.KeyEvent.KEYCODE_NUMPAD_ENTER) { it.ok(); return true }
+            if (isOk(k)) { if (e?.isTracking == true && !e.isCanceled) it.key("ok"); return true }
             return super.onKeyUp(k, e)
         }
         if (k == android.view.KeyEvent.KEYCODE_DPAD_CENTER || k == android.view.KeyEvent.KEYCODE_ENTER ||
@@ -385,6 +408,13 @@ class MainActivity : ServedActivity() {
         add(R.drawable.ic_tv, R.string.preview) { startActivity(Intent(this, PreviewActivity::class.java)) }
         add(R.drawable.ic_presentation, R.string.join) { startActivity(Intent(this, JoinActivity::class.java)) }
         add(R.drawable.ic_mic_vocal, R.string.karaoke) { startActivity(Intent(this, KaraokeActivity::class.java)) }
+        val events = listOf("wheel" to R.string.ev_wheel, "queue" to R.string.ev_queue, "timer" to R.string.ev_timer, "score" to R.string.ev_score, "wall" to R.string.ev_wall)
+        add(R.drawable.ic_party_popper, R.string.events) {
+            android.app.AlertDialog.Builder(this).setTitle(R.string.events).setItems(events.map { getString(it.second) }.toTypedArray()) { _, i ->
+                Live.openHere(events[i].first)
+                startActivity(Intent(this, PreviewActivity::class.java))
+            }.show()
+        }
         group(0xFFFBBF24) // khi nào hiện, hiện gì
         if (DreamSetting.allowed(this)) {
             add(R.drawable.ic_moon, R.string.set_dream, if (on) 1 else 0) { attempt { if (on) DreamSetting.restore(this) else DreamSetting.set(this) } }

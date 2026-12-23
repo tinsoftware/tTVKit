@@ -54,6 +54,14 @@ class LiveView(ctx: Context, private val c: Config, val mode: String) : FrameLay
     private var wifi: Bitmap? = null
     private var switched = 0L
 
+    /** Đội đang chọn bằng remote ở bảng tỉ số; -1 khi chưa ai bấm remote thì không viền ô nào. */
+    private var team = -1
+    private val tip = ui.text(28, ui.bold).apply {
+        background = ui.box(0xE60F172A.toInt(), 30)
+        setPadding(ui.px(32), ui.px(14), ui.px(32), ui.px(14))
+        visibility = INVISIBLE
+    }
+
     init {
         setBackgroundColor(Color.BLACK)
         addView(stage, LayoutParams(-1, -1))
@@ -62,6 +70,7 @@ class LiveView(ctx: Context, private val c: Config, val mode: String) : FrameLay
             c.wifiContent()?.let { wifi = Ui.qrBitmap(it, 220) }
             nextMsg()
         }
+        addView(tip, LayoutParams(-2, -2, android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL).apply { bottomMargin = ui.px(18) })
         if (c.music) Music.play(ctx, Store.songs(), c.musicVol)
         second()
     }
@@ -80,11 +89,64 @@ class LiveView(ctx: Context, private val c: Config, val mode: String) : FrameLay
         stage.invalidate()
     }
 
-    /** OK trên remote. */
-    fun ok() {
-        if (mode != "wheel" || Live.spinning) return
-        if (party.visibility == VISIBLE) { party.visibility = INVISIBLE; stage.invalidate(); return }
-        runCatching { Live.spin() }
+    private val hide = Runnable { tip.animate().alpha(0f).setDuration(500).withEndAction { tip.visibility = INVISIBLE }.start() }
+
+    private fun say(t: String) {
+        tip.animate().cancel()
+        tip.text = t
+        tip.alpha = 1f
+        tip.visibility = VISIBLE
+        main.removeCallbacks(hide)
+        main.postDelayed(hide, 7000)
+    }
+
+    /** Nhắc phím dùng được ở màn hình này. */
+    fun hint() = say(when (mode) {
+        "wheel" -> if (en) "OK: spin · Back: close" else "OK: quay · Back: đóng"
+        "queue" -> if (en) "OK or right: next number · Down: call again · Left: previous · Back: close" else "OK hoặc phải: gọi số kế · Xuống: gọi lại · Trái: lùi một số · Back: đóng"
+        "timer" -> if (en) "OK: start or pause · Up, down: 1 minute more or less · Left, right (paused): 5, 10, 15, 30 min · Back: close" else "OK: chạy, tạm dừng · Lên, xuống: thêm, bớt 1 phút · Trái, phải (lúc dừng): 5, 10, 15, 30 phút · Back: đóng"
+        "score" -> if (en) "Left, right: choose team · Up, down: add or take 1 point · Hold OK: back to 0 – 0 · Back: close" else "Trái, phải: chọn đội · Lên, xuống: cộng, trừ 1 điểm · Giữ OK: về 0 – 0 · Back: đóng"
+        else -> if (en) "Left, right: other wishes · OK: approve waiting wishes · Back: close" else "Trái, phải: xem lời chúc khác · OK: duyệt lời đang chờ · Back: đóng"
+    })
+
+    /** Phím remote: "ok", "hold", "left", "right", "up", "down". */
+    fun key(k: String) {
+        val done = when (mode) {
+            "wheel" -> k == "ok" && spin()
+            "wall" -> when (k) {
+                "left", "right" -> if (Live.shown.size > 1) { step(if (k == "left") -1 else 1); true } else false
+                "ok" -> { review(); true }
+                else -> false
+            }
+            "score" -> if (k == "left" || k == "right") { team = if (k == "left") 0 else 1; true } else {
+                if (team < 0) team = 0
+                Live.remote(k, team)
+            }
+            else -> Live.remote(k)
+        }
+        if (!done) { if (tip.visibility != VISIBLE || mode != "wheel") hint() }
+        stage.invalidate()
+    }
+
+    private fun spin(): Boolean {
+        if (Live.spinning) return true
+        if (party.visibility == VISIBLE) { party.visibility = INVISIBLE; return true }
+        if (runCatching { Live.spin() }.isFailure) say(if (en) "No names in the wheel yet. Add them on the PC or phone, or let guests scan to join." else "Vòng quay chưa có tên. Nhập trên PC, điện thoại, hoặc bật cho khách quét mã ghi tên.")
+        return true
+    }
+
+    /** Duyệt lần lượt lời chúc đang chờ, gửi trước hiện trước. */
+    private fun review() {
+        val l = Live.waiting
+        val m = l.firstOrNull() ?: return say(if (en) "No wishes are waiting" else "Không có lời chúc nào đang chờ duyệt")
+        fun act(op: String) { Live.act(org.json.JSONObject().put("op", op).put("id", m.id)); if (Live.waiting.isNotEmpty()) review() }
+        val pic = if (m.photo) "\n\n" + (if (en) "(has a photo)" else "(có kèm ảnh)") else ""
+        android.app.AlertDialog.Builder(context)
+            .setTitle((if (en) "Waiting: " else "Chờ duyệt: ") + l.size + " · " + m.name.ifEmpty { if (en) "No name" else "Không ghi tên" })
+            .setMessage(m.text + pic)
+            .setPositiveButton(if (en) "Approve" else "Duyệt") { _, _ -> act("guestOk") }
+            .setNegativeButton(if (en) "Delete" else "Xóa") { _, _ -> act("guestDel") }
+            .setNeutralButton(if (en) "Later" else "Để sau", null).show()
     }
 
     private fun second() {
@@ -102,7 +164,18 @@ class LiveView(ctx: Context, private val c: Config, val mode: String) : FrameLay
         val l = Live.shown
         if (l.isEmpty()) { msg = null; pic = null; return }
         val f = l.find { it.id == Live.fresh && it.id != freshSeen }
-        val m = if (f != null) { freshSeen = f.id; f } else { turn = (turn + 1) % l.size; l[turn] }
+        load(if (f != null) { freshSeen = f.id; f } else { turn = (turn + 1) % l.size; l[turn] })
+    }
+
+    /** Trái / phải trên remote: sang lời chúc trước hoặc sau. */
+    private fun step(d: Int) {
+        val l = Live.shown
+        switched = Live.clock()
+        turn = Math.floorMod((l.indexOfFirst { it.id == msg?.id }.takeIf { it >= 0 } ?: turn) + d, l.size)
+        load(l[turn])
+    }
+
+    private fun load(m: Live.Msg) {
         val job = ++loading
         if (!m.photo) { msg = m; pic = null; stage.invalidate(); return }
         Thread {
@@ -233,11 +306,10 @@ class LiveView(ctx: Context, private val c: Config, val mode: String) : FrameLay
             val seg = 360f / l.size
             // kim ở bên phải (0°). Quay 7 vòng rồi dừng ở giữa phần của người trúng, lệch một chút cho tự nhiên
             if (spin || cardFor == Live.spinId && cardFor > 0 && party.visibility == VISIBLE) {
-                val off = ((Live.spinId * 37) % 60 - 30) / 100f
-                val target = 360f * 7 - (Live.spinIndex + .5f + off) * seg
-                rest = target * ease(t)
+                rest = Live.wheelStop(Live.spinIndex, l.size, Live.spinId) * ease(t)
                 if (spin) tick(floor(rest / seg).toInt())
-            }
+            } else if (l != Live.spinList) rest = -seg / 2   // chưa quay danh sách này: tên đầu nằm ngang ngay ở kim
+            val still = !spin && party.visibility != VISIBLE
             p.style = Paint.Style.FILL
             p.color = 0x55000000
             cv.drawCircle(cx, cy + 10f, rad + 26f, p)
@@ -258,7 +330,10 @@ class LiveView(ctx: Context, private val c: Config, val mode: String) : FrameLay
                 val w = tp.measureText(n)
                 if (w > rad - 130f) tp.textSize = (size * (rad - 130f) / w).coerceAtLeast(size * .55f)
                 val s = TextUtils.ellipsize(n, tp, rad - 126f, TextUtils.TruncateAt.END).toString()
-                cv.drawText(s, cx + rad - 26f - tp.measureText(s), cy - (tp.ascent() + tp.descent()) / 2, tp)
+                // vòng đứng yên: tên ở nửa trái xoay lại cho khỏi lộn ngược; đang quay thì giữ một chiều, không để chữ lật giữa chừng
+                val flip = still && Live.wheelFlip(rest + (i + .5f) * seg)
+                if (flip) cv.rotate(180f, cx, cy)
+                cv.drawText(s, if (flip) cx - rad + 26f else cx + rad - 26f - tp.measureText(s), cy - (tp.ascent() + tp.descent()) / 2, tp)
                 cv.restore()
             }
             p.color = Color.WHITE
@@ -433,14 +508,15 @@ class LiveView(ctx: Context, private val c: Config, val mode: String) : FrameLay
             text(cv, Live.timerName.ifEmpty { if (en) "Timer" else "Đếm giờ" }, 160f, 200f, 1600f, 110f, 84f, ui.head, accent, 1, 1, true)
             text(cv, (if (s < 0) "+" else "") + (if (a >= 3600) "${a / 3600}:" else "") + two(a / 60 % 60) + ":" + two(a % 60),
                 100f, 320f, 1720f, 520f, 460f, ui.head, if (up) ink else if (s <= 0) 0xFFFCA5A5.toInt() else if (s <= 60) 0xFFFBBF24.toInt() else ink, 1, 1, true)
-            val t = if (s <= 0 && !up) (if (en) "Time is up" else "Đã hết giờ") else if (!Live.timerRun) (if (en) "Paused" else "Đang tạm dừng") else ""
+            val t = if (s <= 0 && !up) (if (en) "Time is up" else "Đã hết giờ") else if (!Live.timerRun && Live.timerOn) (if (en) "Paused" else "Đang tạm dừng") else ""
             text(cv, t, 160f, 860f, 1600f, 90f, 64f, ui.bold, ink, 1, 1, true)
         }
 
         private fun score(cv: Canvas) {
             for (i in 0..1) {
                 val x = 80f + i * 960f
-                card(cv, x, 230f, 800f, 740f)
+                if (i == team) card(cv, x - 8f, 222f, 816f, 756f, accent, 38f)
+                card(cv, x, 230f, 800f, 740f, if (i == team) 0xF20B1220.toInt() else 0x8C0B1220.toInt())
                 text(cv, (if (i == 0) Live.teamA else Live.teamB).ifEmpty { (if (en) "Team " else "Đội ") + "AB"[i] }, x + 40f, 260f, 720f, 120f, 84f, ui.head, accent, 1, 1, true)
                 text(cv, (if (i == 0) Live.a else Live.b).toString(), x + 40f, 390f, 720f, 540f, 440f, ui.head, ink, 1, 1, true)
             }

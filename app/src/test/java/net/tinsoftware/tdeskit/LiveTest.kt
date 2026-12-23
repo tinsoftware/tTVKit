@@ -135,4 +135,51 @@ class LiveTest {
         assertEquals(pool, Live.pool()); assertEquals(s, Live.state().toString())
         assertEquals("Tivi", Live.winners[0].prize)
     }
+
+    @Test
+    fun `vong quay dung dung nguoi trung, ten khong lon nguoc`() {
+        for (n in 1..40) for (i in 0 until n) for (id in 1..60) {
+            val stop = Live.wheelStop(i, n, id)
+            val at = Math.floorMod(-stop.toInt(), 360) / (360f / n)          // phần đang ở kim
+            assertEquals(i, at.toInt())
+            val name = stop + (i + .5f) * 360f / n                            // góc tên người trúng
+            assertTrue(kotlin.math.abs(Math.IEEEremainder(name.toDouble(), 360.0)) <= 10.01)
+            assertFalse(Live.wheelFlip(name))
+        }
+        assertTrue(Live.wheelFlip(180f))
+        assertFalse(Live.wheelFlip(90f))
+    }
+
+    @Test
+    fun `phim remote goi so, dem gio, ti so`() {
+        act("op", "queueOff"); act("op", "call", "number", 4); act("op", "show", "mode", "queue")
+        assertTrue(Live.remote("ok")); assertEquals(5, Live.number)
+        assertTrue(Live.remote("right")); assertTrue(Live.remote("left")); assertEquals(5, Live.number)
+        val id = Live.callId
+        assertTrue(Live.remote("down")); assertEquals(5, Live.number); assertEquals(id + 1, Live.callId)
+        assertFalse(Live.remote("up"))
+
+        act("op", "timer", "off", true)
+        Live.openHere("timer")
+        assertEquals("timer", Live.mode); assertEquals(300, Live.timerLeft()); assertFalse(Live.timerRun)
+        Live.remote("right"); assertEquals(600, Live.timerLeft()); assertFalse(Live.timerRun)
+        Live.remote("left"); Live.remote("left"); assertEquals(1800, Live.timerLeft())   // hết đầu này thì vòng sang đầu kia
+        Live.remote("right"); assertEquals(300, Live.timerLeft())
+        Live.remote("ok"); assertTrue(Live.timerRun); t += 10_000
+        assertFalse(Live.remote("right"))                                               // đang chạy: không đổi mốc
+        Live.remote("up"); assertEquals(350, Live.timerLeft())
+        repeat(9) { Live.remote("down") }; assertEquals(50, Live.timerLeft())
+        Live.remote("ok"); assertFalse(Live.timerRun)
+        Live.remote("ok"); t += 60_000; assertEquals(-10, Live.timerLeft())
+        Live.remote("ok"); assertEquals(300, Live.timerLeft()); assertTrue(Live.timerRun)  // hết giờ thì OK chạy lượt mới
+        act("op", "timer", "off", true)
+
+        act("op", "score", "a", 0, "b", 0); act("op", "show", "mode", "score")
+        Live.remote("up", 0); Live.remote("up", 1); Live.remote("up", 1); Live.remote("down", 0); Live.remote("down", 0)
+        assertEquals(0, Live.a); assertEquals(2, Live.b)
+        Live.remote("hold"); assertEquals(0, Live.b)
+        act("op", "score", "on", false)
+        Live.openHere("wall"); assertTrue(Live.open)
+        act("op", "show", "mode", "")
+    }
 }

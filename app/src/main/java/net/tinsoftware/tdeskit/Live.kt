@@ -125,6 +125,8 @@ object Live {
     val spinLong get() = spinEnd - spinStart
     /** Người trúng, mới nhất trước. Lượt đang quay chưa được lộ. */
     val winners: List<Win> @Synchronized get() = wins.dropLast(if (spinning) 1 else 0).reversed()
+    /** Lời chúc chờ duyệt, gửi trước đứng trước. */
+    val waiting: List<Msg> @Synchronized get() = msgs.filter { !it.ok }
     val shown: List<Msg> @Synchronized get() = msgs.filter { it.ok }
 
     /** Ai còn trong vòng quay lúc này. */
@@ -152,6 +154,16 @@ object Live {
         mode = "wheel"
         changed()
     }
+
+    /** Góc vòng quay dừng lại (kim ở 0°): giữa phần của người trúng, lệch chút cho tự nhiên nhưng không quá 10° để tên vẫn dễ đọc. */
+    fun wheelStop(index: Int, n: Int, id: Int): Float {
+        val seg = 360f / n
+        val off = (((id * 37) % 60 - 30) / 100f * seg).coerceIn(-10f, 10f)
+        return 360f * 7 - (index + .5f) * seg - off
+    }
+
+    /** Chữ ở góc này (độ) có bị lộn ngược không. */
+    fun wheelFlip(deg: Float) = Math.cos(Math.toRadians(deg.toDouble())) < -1e-4
 
     fun timerLeft(): Int? = if (!timerOn) null else if (timerRun) Math.floorDiv(timerEnd - clock() + 999, 1000L).toInt() else timerLeft
 
@@ -239,6 +251,59 @@ object Live {
             else -> throw Bad(400, "op")
         }
         changed()
+    }
+
+    private fun cmd(vararg kv: Pair<String, Any>) = act(JSONObject().apply { kv.forEach { (k, v) -> put(k, v) } })
+
+    /** Mở một sự kiện ngay trên TV, không cần PC: chuẩn bị sẵn để dùng được liền. */
+    @Synchronized
+    fun openHere(m: String) {
+        if (m == "timer" && !timerOn) cmd("op" to "timer", "sec" to PRESETS[0] * 60, "run" to false)
+        if (m == "wall" && !open) cmd("op" to "guest", "open" to true)
+        cmd("op" to "show", "mode" to m)
+    }
+
+    /** Số phút chọn nhanh bằng trái / phải. */
+    val PRESETS = listOf(5, 10, 15, 30)
+
+    /**
+     * Phím remote ở màn hình gọi số, đếm giờ, tỉ số: "ok", "hold" (giữ OK), "left", "right", "up", "down". [team] là đội đang chọn.
+     * Trả về false nếu phím không có tác dụng lúc này – màn hình sẽ nhắc lại cách dùng.
+     */
+    @Synchronized
+    fun remote(k: String, team: Int = 0): Boolean {
+        when (mode) {
+            "queue" -> when (k) {
+                "ok", "right" -> cmd("op" to "call", "step" to 1)
+                "left" -> if (number > 1) cmd("op" to "call", "step" to -1) else return false
+                "down" -> if (queueOn) cmd("op" to "call") else return false
+                else -> return false
+            }
+            "timer" -> {
+                val left = timerLeft() ?: 0
+                when (k) {
+                    "ok" -> if (!timerOn || !timerUp && left <= 0) cmd("op" to "timer", "sec" to PRESETS[0] * 60) else cmd("op" to "timer", "run" to !timerRun)
+                    "up", "down" -> {
+                        val add = if (k == "up") 60 else -60
+                        if (!timerOn || timerUp || left + add <= 0) return false
+                        cmd("op" to "timer", "add" to add)
+                    }
+                    "left", "right" -> {
+                        if (timerRun && (timerUp || left > 0)) return false   // đang chạy: không để lỡ tay xóa giờ
+                        val n = if (k == "right") PRESETS.firstOrNull { it * 60 > left } ?: PRESETS.first() else PRESETS.lastOrNull { it * 60 < left } ?: PRESETS.last()
+                        cmd("op" to "timer", "sec" to n * 60, "run" to false)
+                    }
+                    else -> return false
+                }
+            }
+            "score" -> when (k) {
+                "up", "down" -> cmd("op" to "score", (if (team == 0) "addA" else "addB") to if (k == "up") 1 else -1)
+                "hold" -> cmd("op" to "score", "a" to 0, "b" to 0)
+                else -> return false
+            }
+            else -> return false
+        }
+        return true
     }
 
     private fun go(run: Boolean) { timerRun = run; if (run) timerEnd = clock() + timerLeft * 1000L }

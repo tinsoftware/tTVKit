@@ -91,4 +91,10 @@
     <string name="kara_exit_hint">Bài đang hát sẽ dừng. Mở lại trong vòng một giờ thì vẫn vào phòng cũ.</string>
     <string name="kara_leave">Thoát</string>
     <string name="kara_stay">Hát tiếp</string>
+    <string name="events">Sự kiện</string>
+    <string name="ev_wheel">Vòng quay may mắn</string>
+    <string name="ev_queue">Gọi số thứ tự</string>
+    <string name="ev_timer">Đếm giờ</string>
+    <string name="ev_score">Bảng tỉ số</string>
+    <string name="ev_wall">Khách gửi lời chúc</string>
 </resources>
