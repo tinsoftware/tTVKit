@@ -15,7 +15,7 @@ android {
         versionName = ver
         versionCode = ver.split('.').fold(0) { a, p -> a * 100 + p.toInt() }
         val testUrl = System.getenv("TTVKIT_UPDATE_URL")
-        buildConfigField("String", "UPDATE_URL", "\"" + (testUrl ?: "https://github.com/tinsoftware/tTVKit/releases/latest/download/tDesKit-TV-update.json") + "\"")
+        buildConfigField("String", "UPDATE_URL", "\"" + (testUrl ?: "https://github.com/tinsoftware/tDesKit-releases/releases/download/tv/tDesKit-TV-update.json") + "\"")
         manifestPlaceholders["cleartext"] = (testUrl != null).toString()
     }
     // Khóa ký chính thức lấy từ biến môi trường, không để trong kho mã. Không có thì ký bằng khóa thử của máy build.

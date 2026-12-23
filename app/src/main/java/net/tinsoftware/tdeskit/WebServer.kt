@@ -53,16 +53,30 @@ object WebServer {
         Store.changed()
     }
 
+    /** Khóa ghép cho máy tính vừa cài app qua ADB – xem [PairReceiver]. */
+    @Synchronized
+    fun pair(ctx: Context): String {
+        load(ctx)
+        ShareActivity.prefs(ctx).edit().putBoolean("paired", true).apply()
+        return token
+    }
+
+    private fun load(ctx: Context) {
+        if (token.isNotEmpty()) return
+        val p = ShareActivity.prefs(ctx)
+        token = p.getString("token", null) ?: newToken().also { p.edit().putString("token", it).apply() }
+    }
+
+    /** Mã nhận diện suy ra từ khóa ghép: máy đã ghép tính ra được nên tìm lại đúng TV khi TV đổi địa chỉ; máy khác không đoán ra khóa. */
+    fun idOf(token: String) = Crypt.hex(java.security.MessageDigest.getInstance("SHA-256").digest("tdk-tv-id:$token".toByteArray())).take(16)
+
     private fun newPin() = String.format(java.util.Locale.US, "%06d", rnd.nextInt(1_000_000))
     private fun newToken() = ByteArray(24).also(rnd::nextBytes).joinToString("") { "%02x".format(it) }
 
     @Synchronized
     fun acquire(ctx: Context) {
         app = ctx
-        if (token.isEmpty()) {
-            val p = ShareActivity.prefs(ctx)
-            token = p.getString("token", null) ?: newToken().also { p.edit().putString("token", it).apply() }
-        }
+        load(ctx)
         if (users++ > 0) return
         val s = runCatching { ServerSocket(PORT) }.getOrElse { runCatching { ServerSocket(0) }.getOrNull() } ?: return
         socket = s
@@ -209,6 +223,7 @@ object WebServer {
             "/" -> return send(out, 200, "text/html; charset=utf-8", ctx.assets.open("web.html").readBytes())
             "/font/head.ttf" -> return send(out, 200, "font/ttf", ctx.assets.open("fonts/ChakraPetch-SemiBold.ttf").readBytes())
             "/font/body.ttf" -> return send(out, 200, "font/ttf", ctx.assets.open("fonts/Exo2-Regular.ttf").readBytes())
+            "/api/who" -> return send(out, 200, JSONObject().put("app", "tDesKit-TV").put("version", BuildConfig.VERSION_NAME).put("name", tvName(ctx)).put("id", idOf(token)))
             "/api/login" -> return send(out, 200, JSONObject().put("token", login(r.json().optString("pin"))))
         }
         // Ảnh và tải hồ sơ là thẻ <img> / liên kết nên nhận mã qua ?t=, chỉ với GET.
