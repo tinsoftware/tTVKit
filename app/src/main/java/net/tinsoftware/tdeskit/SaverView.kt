@@ -205,7 +205,8 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
     private fun center(big: Boolean = false) {
         // chừa chỗ hai bên: logo ngang dài không chạm khối thời tiết ở góc
         sky.maxWidth = ui.px(370)
-        if (!panel) front.addView(weather, LayoutParams(-2, -2, Gravity.TOP or Gravity.END))
+        // giờ lớn có thể rộng gần hết màn hình: thời tiết xuống góc dưới, đối diện mã QR
+        if (!panel && !big) front.addView(weather, LayoutParams(-2, -2, Gravity.TOP or Gravity.END))
         val mid = column(Gravity.CENTER_HORIZONTAL, true)
         fitMid = mid
         if (big) {
@@ -219,6 +220,7 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
         }
         front.addView(mid, LayoutParams(ui.px(if (panel) 1104 else if (big) 1640 else 1240), -2, Gravity.CENTER))
         val row = LinearLayout(context).apply { gravity = Gravity.END or Gravity.BOTTOM }
+        if (big && !panel) row.addView(weather, LinearLayout.LayoutParams(0, -2, 1f))
         qrBlock()?.let { row.addView(it) }
         bottom(row)
     }
