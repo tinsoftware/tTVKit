@@ -25,7 +25,7 @@ class LiveTest {
         Live.clock = { t }
         Live.post = { it() }
         Live.init(d)
-        act("op", "winsClear"); act("op", "joinClear"); act("op", "guestClear")
+        act("op", "winsClear"); act("op", "joinClear"); act("op", "guestClear"); act("op", "queueOff")
         act("op", "wheel", "items", names(), "numbers", false, "remove", true, "join", false, "title", "", "prize", "")
         act("op", "guest", "open", false, "auto", false)
         t += 100_000
@@ -177,9 +177,34 @@ class LiveTest {
         act("op", "score", "a", 0, "b", 0); act("op", "show", "mode", "score")
         Live.remote("up", 0); Live.remote("up", 1); Live.remote("up", 1); Live.remote("down", 0); Live.remote("down", 0)
         assertEquals(0, Live.a); assertEquals(2, Live.b)
-        Live.remote("hold"); assertEquals(0, Live.b)
+        reset(); assertEquals(0, Live.b); assertFalse(Live.canReset())
         act("op", "score", "on", false)
         Live.openHere("wall"); assertTrue(Live.open)
+        act("op", "show", "mode", "")
+    }
+
+    private fun reset() = act("op", "reset", "mode", Live.mode)
+
+    @Test
+    fun `giu OK dat lai tung su kien`() {
+        act("op", "call", "number", 41); act("op", "call", "step", 1); act("op", "show", "mode", "queue")
+        act("op", "reset", "mode", "score"); assertEquals(42, Live.number)       // khác màn hình đang chiếu: bỏ qua
+        reset(); assertEquals("queue", Live.mode); assertFalse(Live.queueOn); assertTrue(Live.calls.isEmpty())
+        Live.remote("ok"); assertEquals(1, Live.number)
+
+        act("op", "timer", "sec", 600); act("op", "show", "mode", "timer"); t += 90_000
+        Live.remote("up"); assertEquals(570, Live.timerLeft())
+        reset(); assertEquals(600, Live.timerLeft()); assertFalse(Live.timerRun); assertFalse(Live.canReset())
+        act("op", "timer", "run", true); t += 700_000; assertEquals(-100, Live.timerLeft())
+        reset(); assertEquals(600, Live.timerLeft())                             // đã quá giờ
+        act("op", "timer", "up", true); t += 5_000; reset(); assertEquals(0, Live.timerLeft()); assertFalse(Live.timerRun)
+        act("op", "timer", "off", true)
+
+        act("op", "wheel", "items", names("A", "B", "C")); act("op", "show", "mode", "wheel")
+        assertFalse(Live.canReset())
+        act("op", "spin"); assertFalse(Live.canReset()); reset()                 // đang quay: không xóa
+        t += 60_000; assertEquals(1, Live.winners.size); assertEquals(2, Live.pool().size)
+        reset(); assertTrue(Live.winners.isEmpty()); assertEquals(3, Live.pool().size); assertEquals(3, Live.items.size)
         act("op", "show", "mode", "")
     }
 }

@@ -251,7 +251,7 @@ class PreviewActivity : ServedActivity() {
 
     override fun onKeyLongPress(k: Int, e: android.view.KeyEvent?): Boolean {
         val v = event
-        if (v == null || !isOk(k) || v.mode != "score") return super.onKeyLongPress(k, e)
+        if (v == null || !isOk(k) || v.mode == "wall") return super.onKeyLongPress(k, e)
         v.key("hold")
         return true
     }

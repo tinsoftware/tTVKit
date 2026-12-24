@@ -81,6 +81,8 @@ object Live {
     var timerName = ""; private set
     private var timerEnd = 0L
     private var timerLeft = 0
+    /** số giây đã đặt lúc đầu – đặt lại thì về đây */
+    private var timerFull = 0
     var timerRun = false; private set
     /** bấm giờ đếm lên từ 0: bên trong vẫn là "còn lại", chỉ là số âm */
     var timerUp = false; private set
@@ -235,7 +237,7 @@ object Live {
             "timer" -> {
                 timerName = j.str("name", timerName, 60)
                 if (j.optBoolean("up")) { timerUp = true; timerLeft = 0; timerOn = true; go(true) }
-                if (j.has("sec")) { timerUp = false; timerLeft = j.optInt("sec").coerceIn(1, 86_400); timerOn = true; go(true) }
+                if (j.has("sec")) { timerUp = false; timerLeft = j.optInt("sec").coerceIn(1, 86_400); timerFull = timerLeft; timerOn = true; go(true) }
                 if (j.has("add") && timerOn && !timerUp) { val r = timerRun; hold(); timerLeft = (timerLeft + j.optInt("add")).coerceIn(-86_400, 86_400); go(r) }
                 if (j.has("run") && timerOn) { if (j.optBoolean("run")) { if (!timerRun) go(true) } else hold() }
                 if (j.optBoolean("off")) { timerOn = false; timerRun = false; if (mode == "timer") mode = "" }
@@ -247,6 +249,16 @@ object Live {
                 b = (j.optInt("b", b) + j.optInt("addB")).coerceIn(0, 999)
                 scoreOn = j.optBoolean("on", true)
                 if (!scoreOn && mode == "score") mode = ""
+            }
+            // làm lại từ đầu sự kiện đang chiếu; "mode" phải khớp để không xóa nhầm khi vừa đổi màn hình
+            "reset" -> {
+                if (j.optString("mode") != mode || !canReset()) return
+                when (mode) {
+                    "wheel" -> wins.clear()
+                    "queue" -> { queueOn = false; calls.clear(); number = 0 }
+                    "timer" -> { timerRun = false; timerLeft = if (timerUp) 0 else timerFull }
+                    "score" -> { a = 0; b = 0 }
+                }
             }
             else -> throw Bad(400, "op")
         }
@@ -263,11 +275,21 @@ object Live {
         cmd("op" to "show", "mode" to m)
     }
 
+    /** Sự kiện đang chiếu có gì để đặt lại không. */
+    @Synchronized
+    fun canReset() = when (mode) {
+        "wheel" -> !spinning && wins.isNotEmpty()
+        "queue" -> queueOn
+        "timer" -> timerOn && (timerRun || timerLeft != if (timerUp) 0 else timerFull)
+        "score" -> a != 0 || b != 0
+        else -> false
+    }
+
     /** Số phút chọn nhanh bằng trái / phải. */
     val PRESETS = listOf(5, 10, 15, 30)
 
     /**
-     * Phím remote ở màn hình gọi số, đếm giờ, tỉ số: "ok", "hold" (giữ OK), "left", "right", "up", "down". [team] là đội đang chọn.
+     * Phím remote ở màn hình gọi số, đếm giờ, tỉ số: "ok", "left", "right", "up", "down". [team] là đội đang chọn.
      * Trả về false nếu phím không có tác dụng lúc này – màn hình sẽ nhắc lại cách dùng.
      */
     @Synchronized
@@ -298,7 +320,6 @@ object Live {
             }
             "score" -> when (k) {
                 "up", "down" -> cmd("op" to "score", (if (team == 0) "addA" else "addB") to if (k == "up") 1 else -1)
-                "hold" -> cmd("op" to "score", "a" to 0, "b" to 0)
                 else -> return false
             }
             else -> return false

@@ -77,6 +77,7 @@ class LiveView(ctx: Context, private val c: Config, val mode: String) : FrameLay
 
     fun stop() {
         alive = false
+        ask?.dismiss()
         main.removeCallbacksAndMessages(null)
         party.stop()
         Music.release()
@@ -102,15 +103,16 @@ class LiveView(ctx: Context, private val c: Config, val mode: String) : FrameLay
 
     /** Nhắc phím dùng được ở màn hình này. */
     fun hint() = say(when (mode) {
-        "wheel" -> if (en) "OK: spin · Back: close" else "OK: quay · Back: đóng"
-        "queue" -> if (en) "OK or right: next number · Down: call again · Left: previous · Back: close" else "OK hoặc phải: gọi số kế · Xuống: gọi lại · Trái: lùi một số · Back: đóng"
-        "timer" -> if (en) "OK: start or pause · Up, down: 1 minute more or less · Left, right (paused): 5, 10, 15, 30 min · Back: close" else "OK: chạy, tạm dừng · Lên, xuống: thêm, bớt 1 phút · Trái, phải (lúc dừng): 5, 10, 15, 30 phút · Back: đóng"
+        "wheel" -> if (en) "OK: spin · Hold OK: clear winners · Back: close" else "OK: quay · Giữ OK: xóa người trúng, quay lại từ đầu · Back: đóng"
+        "queue" -> if (en) "OK or right: next number · Down: call again · Left: previous · Hold OK: restart · Back: close" else "OK hoặc phải: gọi số kế · Xuống: gọi lại · Trái: lùi một số · Giữ OK: về đầu · Back: đóng"
+        "timer" -> if (en) "OK: start or pause · Up, down: 1 minute more or less · Left, right (paused): 5, 10, 15, 30 min · Hold OK: reset · Back: close" else "OK: chạy, tạm dừng · Lên, xuống: thêm, bớt 1 phút · Trái, phải (lúc dừng): 5, 10, 15, 30 phút · Giữ OK: đặt lại · Back: đóng"
         "score" -> if (en) "Left, right: choose team · Up, down: add or take 1 point · Hold OK: back to 0 – 0 · Back: close" else "Trái, phải: chọn đội · Lên, xuống: cộng, trừ 1 điểm · Giữ OK: về 0 – 0 · Back: đóng"
         else -> if (en) "Left, right: other wishes · OK: approve waiting wishes · Back: close" else "Trái, phải: xem lời chúc khác · OK: duyệt lời đang chờ · Back: đóng"
     })
 
     /** Phím remote: "ok", "hold", "left", "right", "up", "down". */
     fun key(k: String) {
+        if (k == "hold") return askReset()
         val done = when (mode) {
             "wheel" -> k == "ok" && spin()
             "wall" -> when (k) {
@@ -126,6 +128,29 @@ class LiveView(ctx: Context, private val c: Config, val mode: String) : FrameLay
         }
         if (!done) { if (tip.visibility != VISIBLE || mode != "wheel") hint() }
         stage.invalidate()
+    }
+
+    private var ask: android.app.AlertDialog? = null
+
+    /** Giữ OK: hỏi rồi mới đặt lại, vì xóa rồi không lấy lại được. Ô chọn sẵn là "Không". */
+    private fun askReset() {
+        if (Live.spinning || ask?.isShowing == true) return
+        if (!Live.canReset()) return say(if (en) "Nothing to reset" else "Chưa có gì để đặt lại")
+        val d = android.app.AlertDialog.Builder(context)
+            .setTitle(if (en) "Start over?" else "Đặt lại từ đầu?")
+            .setMessage(when (mode) {
+                "wheel" -> if (en) "The list of winners (${Live.winners.size}) will be cleared and everyone goes back into the draw. The names stay." else "Xóa danh sách người trúng (${Live.winners.size}), mọi người có mặt lại trong vòng quay. Danh sách tên vẫn giữ."
+                "queue" -> if (en) "The queue goes back to the start: the next number called is 1." else "Gọi số về đầu: lần gọi kế tiếp là số 1."
+                "timer" -> if (en) "The clock goes back to its starting time and waits." else "Đồng hồ về số giờ đã đặt lúc đầu và dừng ở đó."
+                else -> if (en) "The score goes back to 0 – 0." else "Tỉ số về 0 – 0."
+            })
+            .setPositiveButton(if (en) "Start over" else "Đặt lại") { _, _ ->
+                party.visibility = INVISIBLE
+                Live.act(org.json.JSONObject().put("op", "reset").put("mode", mode))
+            }
+            .setNegativeButton(if (en) "No" else "Không", null).show()
+        d.getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.requestFocus()
+        ask = d
     }
 
     private fun spin(): Boolean {

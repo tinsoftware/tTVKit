@@ -28,7 +28,7 @@ Một APK, không cần tài khoản, không cần máy chủ, không quảng c�
   *vòng quay may mắn* (tên người, phần thưởng hoặc quay số; đông hơn 40 tên thì cuộn tên; bấm OK để quay, bỏ người đã trúng, giữ danh sách trúng) ·
   *khách gửi* lời chúc và ảnh bằng mã QR, duyệt rồi mới hiện, cũng dùng để khách tự ghi tên vào vòng quay ·
   *gọi số thứ tự* có chuông và giọng đọc của TV (TV không có giọng tiếng Việt thì chỉ có chuông) · *đếm ngược, bấm giờ* · *bảng tỉ số*.
-  Mở được ngay trên TV: bảng chọn › **Sự kiện**; phím remote cho gọi số, đếm giờ, tỉ số, duyệt lời chúc có dòng nhắc ở mép dưới.
+  Mở được ngay trên TV: bảng chọn › **Sự kiện**; phím remote cho gọi số, đếm giờ, tỉ số, duyệt lời chúc có dòng nhắc ở mép dưới. Giữ OK để đặt lại từ đầu (có hỏi lại).
 - **Mở nhanh app:** đang xem màn hình thì bấm **mũi tên xuống** để hiện các app cài trên TV (YouTube, Apple TV…).
 - **Tùy chỉnh bằng điện thoại / máy tính:** mở tDesKit trên TV, quét mã QR. Đang xem thử thì sửa gì TV đổi theo ngay.
 - **Màn hình chính:** logo + lưới app chọn sẵn (thử nghiệm).
