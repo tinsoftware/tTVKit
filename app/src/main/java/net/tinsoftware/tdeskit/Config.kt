@@ -35,11 +35,16 @@ data class Box(val id: String, val x: Int, val y: Int, val s: Int) {
     }
 }
 
+/** Chữ của đồng hồ, ngày dương, ngày âm: cỡ (%), phông riêng ("" = theo phông chung), đậm, nghiêng. */
+data class TextStyle(val size: Int, val font: String, val bold: Boolean, val italic: Boolean)
+
 data class Config(
     val company: String, val slogan: String,
     /** Chữ riêng của tên và câu giới thiệu: cỡ (%), [nameOwn] bật thì dùng phông, màu riêng thay cho bộ chung. */
     val nameSize: Int, val nameOwn: Boolean, val nameFont: String, val nameColor: String,
     val sloganSize: Int, val sloganOwn: Boolean, val sloganFont: String, val sloganColor: String,
+    val nameBold: Boolean, val nameItalic: Boolean, val sloganBold: Boolean, val sloganItalic: Boolean,
+    val clockText: TextStyle, val dateText: TextStyle, val lunarText: TextStyle,
     val accent: String,
     val layout: String,
     /** Logo: cỡ (% cỡ mặc định), bo góc (% cạnh ngắn, 50 = bầu dục), làm mờ (%), nền trắng phía sau. */
@@ -99,6 +104,11 @@ data class Config(
         .put("company", company).put("slogan", slogan)
         .put("nameSize", nameSize).put("nameOwn", nameOwn).put("nameFont", nameFont).put("nameColor", nameColor)
         .put("sloganSize", sloganSize).put("sloganOwn", sloganOwn).put("sloganFont", sloganFont).put("sloganColor", sloganColor)
+        .put("nameBold", nameBold).put("nameItalic", nameItalic).put("sloganBold", sloganBold).put("sloganItalic", sloganItalic)
+        .apply {
+            for ((k, s) in listOf("clock" to clockText, "date" to dateText, "lunar" to lunarText))
+                put(k + "Size", s.size).put(k + "Font", s.font).put(k + "Bold", s.bold).put(k + "Italic", s.italic)
+        }
         .put("accent", accent).put("layout", layout)
         .put("logoSize", logoSize).put("logoRound", logoRound).put("logoFade", logoFade).put("logoPlate", logoPlate)
         .put("bgMode", bgMode).put("color1", color1).put("color2", color2)
@@ -131,6 +141,9 @@ data class Config(
             fun pick(k: String, vararg v: String) = j.optString(k).let { if (it in v) it else v[0] }
             fun num(k: String, def: Double, lo: Double, hi: Double) =
                 j.optDouble(k, def).let { if (it.isNaN()) def else it.coerceIn(lo, hi) }
+
+            fun style(k: String, bold: Boolean = false) = TextStyle(num(k + "Size", 100.0, 50.0, 200.0).toInt(),
+                pick(k + "Font", "", *Decor.FONTS.toTypedArray()), j.optBoolean(k + "Bold", bold), j.optBoolean(k + "Italic", false))
 
             val notices = ArrayList<Notice>()
             j.optJSONArray("notices")?.let { a ->
@@ -171,6 +184,10 @@ data class Config(
                 nameFont = pick("nameFont", *Decor.FONTS.toTypedArray()), nameColor = hex("nameColor", "#FFFFFF"),
                 sloganSize = num("sloganSize", 100.0, 50.0, 200.0).toInt(), sloganOwn = j.optBoolean("sloganOwn", false),
                 sloganFont = pick("sloganFont", *Decor.FONTS.toTypedArray()), sloganColor = hex("sloganColor", "#FFFFFF"),
+                nameBold = j.optBoolean("nameBold", false), nameItalic = j.optBoolean("nameItalic", false),
+                sloganBold = j.optBoolean("sloganBold", false), sloganItalic = j.optBoolean("sloganItalic", false),
+                // ngày dương vốn đã là chữ đậm
+                clockText = style("clock"), dateText = style("date", true), lunarText = style("lunar"),
                 accent = hex("accent", "#3D9BFF"),
                 layout = pick("layout", *Rule.LAYOUTS.toTypedArray()),
                 logoSize = num("logoSize", 100.0, 50.0, 200.0).toInt(), logoRound = num("logoRound", 0.0, 0.0, 50.0).toInt(), logoFade = num("logoFade", 0.0, 0.0, 90.0).toInt(), logoPlate = j.optBoolean("logoPlate", false),

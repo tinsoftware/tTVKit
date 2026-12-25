@@ -642,6 +642,8 @@ class HomeActivity : Activity() {
         val right = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.END }
         val clock = ui.shadow(ui.text(72, ui.head, Color.parseColor(c.clockColor)))
         val date = ui.shadow(ui.text(28, ui.bold, c.softColor()))
+        ui.style(clock, c.clockText, true, 72, 100, if (c.clock24) "00:00" else "00:00 AM", 620)
+        ui.style(date, c.dateText, false, 28, 100, Dates.LONG_EN, 620)
         right.addView(clock, LinearLayout.LayoutParams(-2, -2))
         right.addView(date, LinearLayout.LayoutParams(-2, -2))
         header.addView(right)

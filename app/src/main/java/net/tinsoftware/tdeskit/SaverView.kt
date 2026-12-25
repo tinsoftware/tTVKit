@@ -45,7 +45,7 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
 
     private val digital = c.clockStyle == "digital"
     private val clock = ui.shadow(ui.text(digitalSize(c), ui.head, Color.parseColor(c.clockColor))).apply { maxLines = 1 }
-    private val drawn = if (digital) null else ClockView(ctx, ui, c, drawnSize(c), if (wideLayout(c) || small(c)) 620 else if (c.layout == "clock" && !Widgets.active(c)) 1640 else 1080)
+    private val drawn = if (digital) null else ClockView(ctx, ui, c, drawnSize(c) * minOf(c.clockText.size, clockCap(c)) / 100, room(c, c.clockText.size > 100))
     /** Chữ số rộng nhất – phải khai báo trước init vì tick() đầu tiên đã dùng. */
     private val wide by lazy { (0..9).maxByOrNull { clock.paint.measureText("$it") }.toString() }
     private val date = ui.shadow(ui.text(40, ui.bold, ink))
@@ -92,6 +92,10 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
         addView(front, LayoutParams(-1, -1))
         weather.addView(weatherIcon, LinearLayout.LayoutParams(ui.px(84), ui.px(84)).apply { marginEnd = ui.px(22) })
         weather.addView(column(Gravity.START).apply { addView(temp); addView(sky, top(6)) })
+        val en = c.lang == "en"
+        ui.style(clock, c.clockText, true, digitalSize(c), clockCap(c), "00:00" + (if (c.clockSec) ":00" else "") + (if (c.clock24) "" else " AM"), room(c, true))
+        ui.style(date, c.dateText, false, dateSize(c), dateCap(c), if (en) Dates.LONG_EN else Dates.LONG_VI, room(c, true))
+        ui.style(lunar, c.lunarText, false, lunarSize(c), 200, if (en) "Lunar 28/12 (leap)" else "Âm lịch 28/12 nhuận · Giáp Thìn", room(c, true))
         when (c.layout) {
             "center" -> center()
             "clock" -> center(true)
@@ -182,9 +186,21 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
     private fun scale(w: Int, h: Int, mw: Int, mh: Int) = minOf(ui.px(mw) / w.toFloat(), ui.px(mh) / h.toFloat())
 
     private fun clockBlock(g: Int) = column(g).apply {
+        clock.gravity = g
         if (c.clock) addView(drawn ?: clock, top(0))
         if (c.date) addView(date, top(if (digital) 14 else 24))
         if (c.lunar) addView(lunar, top(10))
+    }
+
+    /** Dải thấp: giờ và ngày cao quá [h] thì co đều cả hai (khớp `ClockFit` của tDesKit PC). */
+    private fun fitClock(h: Int) {
+        fun high(t: android.widget.TextView) = t.paint.fontMetricsInt.let { it.descent - it.ascent }
+        val sum = (if (c.clock) drawn?.fit()?.second ?: high(clock) else 0) + (if (c.date) high(date) else 0)
+        val room = ui.px(h) - (if (c.date) ui.px(4) else 0)
+        if (sum <= room) return
+        val k = room / sum.toFloat()
+        for (t in listOf(clock, date)) t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, t.textSize * k)
+        drawn?.let { it.high = (it.high * k).toInt() }
     }
 
     private fun corner() {
@@ -210,8 +226,6 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
         val mid = column(Gravity.CENTER_HORIZONTAL, true)
         fitMid = mid
         if (big) {
-            date.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, ui.px(52).toFloat())
-            lunar.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, ui.px(38).toFloat())
             mid.addView(clockBlock(Gravity.CENTER_HORIZONTAL), LinearLayout.LayoutParams(-2, -2))
             mid.addView(brand(Gravity.CENTER_HORIZONTAL, 130, 480, 48, 30), top(56))
         } else {
@@ -238,8 +252,9 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
             if (c.slogan.isNotEmpty()) addView(ui.slogan(c, 30, ui.body, soft, 145).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, top(6))
         }, LinearLayout.LayoutParams(0, -2, 1f))
         row.addView(column(Gravity.END).apply {
-            date.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, ui.px(30).toFloat())
-            if (c.clock) addView(drawn ?: clock)
+            clock.gravity = Gravity.END
+            fitClock(160)
+            if (c.clock) addView(drawn ?: clock, top(0))
             if (c.date) addView(date, top(4))
         }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.px(36) })
         front.addView(row, LayoutParams(-1, ui.px(160), Gravity.TOP))
@@ -289,9 +304,9 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
     }
 
     private fun smallClock(g: Int) = column(g).apply {
-        date.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, ui.px(28).toFloat())
-        lunar.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, ui.px(24).toFloat())
-        if (c.clock) addView(drawn ?: clock)
+        clock.gravity = g
+        if (video) fitClock(116)
+        if (c.clock) addView(drawn ?: clock, top(0))
         if (c.date) addView(date, top(4))
         if (c.lunar && !video) addView(lunar, top(4))
     }
@@ -532,6 +547,20 @@ class SaverView(ctx: Context, private val c: Config, private val now: () -> Cale
         fun wideLayout(c: Config) = c.layout == "board" || c.layout == "menu"
         fun small(c: Config) = c.layout == "greet" || c.layout == "video"
 
+        /** Bề rộng dành cho giờ và ngày. [grow]: chữ đã phóng to, phải chừa chỗ cho mã QR cùng hàng (khớp `ClockRoom` của tDesKit PC). */
+        fun room(c: Config, grow: Boolean) = when {
+            wideLayout(c) || small(c) -> 620
+            c.layout == "clock" && !Widgets.active(c) -> 1640
+            grow && (c.layout == "corner" || c.layout == "right") && Widgets.active(c) && c.qrContent() != null && c.boxes.none { it.id == "qr" } -> 760
+            else -> 1080
+        }
+
+        /** Dải trên cùng và dải đáy thấp, xem thêm [fitClock]. */
+        fun clockCap(c: Config) = if (wideLayout(c) || c.layout == "video") 150 else 200
+        fun dateCap(c: Config) = if ((wideLayout(c) || c.layout == "video") && c.clock) 150 else 200
+        fun dateSize(c: Config) = when (c.layout) { "clock" -> 52; "board", "menu" -> 30; "greet", "video" -> 28; else -> 40 }
+        fun lunarSize(c: Config) = when (c.layout) { "clock" -> 38; "greet", "video" -> 24; else -> 32 }
+
         fun digitalSize(c: Config): Int {
             val n = when (c.layout) { "board", "menu" -> 96; "greet" -> 76; "video" -> 56; "float" -> 150; "clock" -> if (!Widgets.active(c)) 320 else if (c.clock24) 240 else 200; else -> 170 }
             return if (!c.clockSec) n else if (c.clock24) n * 85 / 100 else n * 66 / 100
@@ -607,6 +636,9 @@ class WidgetsView(ctx: Context, private val ui: Ui, private val c: Config) : Vie
 }
 
 object Dates {
+    /** Ngày dài nhất, để tính cỡ chữ vừa chỗ. */
+    const val LONG_VI = "Chủ nhật, 28/08/2028"
+    const val LONG_EN = "Wednesday, September 28, 2028"
     private val VI = arrayOf("Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy")
 
     fun clock(h: Int, m: Int, h24: Boolean, s: Int = -1): String {

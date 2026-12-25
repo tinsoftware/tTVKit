@@ -21,7 +21,7 @@ import java.io.File
 import kotlin.math.max
 
 /** Kích thước tính theo khung 1920 × 1080, tự co theo màn hình thật (720p, 1080p, 4K). */
-class Ui(val ctx: Context, set: String = "tech") {
+class Ui(val ctx: Context, private val set: String = "tech") {
     private val dm = ctx.resources.displayMetrics
     private val k = minOf(dm.widthPixels / 1920f, dm.heightPixels / 1080f)
     val head: Typeface = headOf(ctx, set)
@@ -32,7 +32,7 @@ class Ui(val ctx: Context, set: String = "tech") {
     val width get() = dm.widthPixels
     val height get() = dm.heightPixels
 
-    fun text(size: Int, face: Typeface = body, color: Int = Color.WHITE) = TextView(ctx).apply {
+    fun text(size: Int, face: Typeface = body, color: Int = Color.WHITE): TextView = Slanted(ctx).apply {
         setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size * k)
         typeface = face
         setTextColor(color)
@@ -41,11 +41,39 @@ class Ui(val ctx: Context, set: String = "tech") {
 
     /** Tên công ty, một dòng hay nhiều dòng do chỗ gọi đặt. [cap]: cỡ lớn nhất (%) mà bố cục chứa được. */
     fun name(c: Config, size: Int, face: Typeface, color: Int, cap: Int = 200) =
-        brand(size, minOf(c.nameSize, cap), c.nameOwn, c.nameFont, c.nameColor, face, color).apply { text = c.company }
+        look(brand(size, minOf(c.nameSize, cap), c.nameOwn, c.nameFont, c.nameColor, face, color), c.nameBold, c.nameItalic).apply { text = c.company }
 
     /** Câu giới thiệu – như [name]. */
     fun slogan(c: Config, size: Int, face: Typeface, color: Int, cap: Int = 200) =
-        brand(size, minOf(c.sloganSize, cap), c.sloganOwn, c.sloganFont, c.sloganColor, face, color).apply { text = c.slogan }
+        look(brand(size, minOf(c.sloganSize, cap), c.sloganOwn, c.sloganFont, c.sloganColor, if (c.sloganBold) bold else face, color),
+            c.sloganBold && (c.sloganOwn || set == "round"), c.sloganItalic).apply { text = c.slogan }
+
+    /** Phông của đồng hồ ([head]) hoặc ngày, kèm có phải tô đậm thêm không (khớp `StyleOf` của tDesKit PC). */
+    fun face(s: TextStyle, head: Boolean): Pair<Typeface, Boolean> = when {
+        head -> (if (s.font.isEmpty()) this.head else headOf(ctx, s.font)) to s.bold
+        s.font == "modern" || s.font.isEmpty() && set != "round" ->
+            (if (s.font.isEmpty()) (if (s.bold) bold else body) else font(ctx, if (s.bold) "TDK-ModernBold.ttf" else "TDK-Modern.ttf")) to false
+        else -> (if (s.font.isEmpty()) body else headOf(ctx, s.font)) to s.bold
+    }
+
+    /** Đặt phông, cỡ, đậm nghiêng cho đồng hồ hoặc ngày. [sample]: chữ dài nhất có thể hiện, không được rộng quá [maxW]. */
+    fun style(t: TextView, s: TextStyle, head: Boolean, size: Int, cap: Int, sample: String, maxW: Int) {
+        val (f, fat) = face(s, head)
+        t.typeface = f
+        look(t, fat, s.italic)
+        val v = size * minOf(s.size, cap) / 100
+        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, v * k)
+        // chỉ co khi đã chỉnh, để màn hình đang dùng không đổi
+        if (s.size <= 100 && s.font.isEmpty() && !(head && s.bold)) return
+        val w = t.paint.measureText(sample)
+        if (w > maxW * k) t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, v * k * (maxW * k / w))
+    }
+
+    private fun look(t: TextView, fat: Boolean, italic: Boolean) = t.apply {
+        paint.isFakeBoldText = fat
+        letterSpacing = if (fat) .025f else 0f   // tô đậm làm nét dày ra mà không nới bề rộng, số sát nhau sẽ dính
+        paint.textSkewX = if (italic) SKEW else 0f
+    }
 
     private fun brand(size: Int, pct: Int, own: Boolean, set: String, hex: String, face: Typeface, color: Int) =
         shadow(text(Math.round(size * pct / 100f), if (own) headOf(ctx, set) else face, if (own) Color.parseColor(hex) else color))
@@ -65,7 +93,19 @@ class Ui(val ctx: Context, set: String = "tech") {
         setPadding(p, p, p, p)
     }
 
+    /** Chữ nghiêng ngả ra ngoài bề rộng của nó và bị TextView cắt mất – nới thêm bên phải. */
+    @android.annotation.SuppressLint("AppCompatCustomView")
+    private class Slanted(ctx: Context) : TextView(ctx) {
+        override fun onMeasure(w: Int, h: Int) {
+            super.onMeasure(w, h)
+            if (paint.textSkewX == 0f || MeasureSpec.getMode(w) == MeasureSpec.EXACTLY) return
+            val v = measuredWidth + Math.ceil(textSize * .22).toInt()
+            setMeasuredDimension(if (MeasureSpec.getMode(w) == MeasureSpec.AT_MOST) minOf(v, MeasureSpec.getSize(w)) else v, measuredHeight)
+        }
+    }
+
     companion object {
+        const val SKEW = -.25f
         private val fonts = HashMap<String, Typeface>()
         private fun font(ctx: Context, name: String) =
             fonts.getOrPut(name) { runCatching { Typeface.createFromAsset(ctx.assets, "fonts/$name") }.getOrDefault(Typeface.DEFAULT) }

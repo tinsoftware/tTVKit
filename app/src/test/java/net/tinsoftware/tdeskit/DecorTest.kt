@@ -30,6 +30,19 @@ class DecorTest {
         assertEquals("tech", Config.from(JSONObject("""{"font":"x"}""")).font)
     }
 
+    @Test fun textStyles() {
+        val old = Config.from(JSONObject("{}"))
+        assertEquals(TextStyle(100, "", false, false), old.clockText)
+        assertEquals(TextStyle(100, "", true, false), old.dateText)
+        assertEquals(TextStyle(100, "", false, false), old.lunarText)
+        assertEquals(listOf(false, false, false, false), listOf(old.nameBold, old.nameItalic, old.sloganBold, old.sloganItalic))
+        val n = Config.from(JSONObject("""{"clockSize":500,"clockFont":"serif","clockItalic":true,"dateBold":false,"dateFont":"x","lunarSize":60,"nameItalic":true,"sloganBold":true}"""))
+        assertEquals(TextStyle(200, "serif", false, true), n.clockText)
+        assertEquals(TextStyle(100, "", false, false), n.dateText)
+        assertEquals(60, n.lunarText.size)
+        assertEquals(n, Config.from(n.toJson()))
+    }
+
     @Test fun shapesStayInside() {
         for (s in Decor.CLOCKS.drop(1)) for (h in 0..23) for (k in 0..3) {
             val d = Decor.clock(s, h, 58, 47, k and 1 == 1, k and 2 == 0, -1, -1)
