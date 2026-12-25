@@ -46,8 +46,7 @@ object Net {
         con.setRequestProperty("User-Agent", "tDesKit-TV/${BuildConfig.VERSION_NAME} https://tinsoftware.net")
         try {
             val body = con.inputStream.bufferedReader().use { it.readText() }
-            weather = parseWeather(body, k, now)
-            Store.changed()
+            weather = parseWeather(body, k, now)   // màn hình tự đọc lại mỗi giây
         } finally {
             con.disconnect()
         }

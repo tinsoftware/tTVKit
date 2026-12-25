@@ -70,7 +70,12 @@ class BackgroundView(ctx: Context, private val c: Config, files: List<File>, pri
 
     private fun next() {
         if (!alive || list.isEmpty()) return
-        if (fails >= list.size) return
+        if (fails >= list.size) {
+            // tệp nào cũng lỗi: nghỉ rồi thử lại (bộ giải mã có thể đang bị app khác giữ), không bỏ hẳn
+            fails = 0
+            main.postDelayed(::next, 60_000)
+            return
+        }
         index = (index + 1) % list.size
         val f = list[index]
         if (Store.kind(f.name) == "video") video(f) else image(f)
@@ -111,7 +116,10 @@ class BackgroundView(ctx: Context, private val c: Config, files: List<File>, pri
         fun finish(ok: Boolean) {
             if (done || !alive) return
             done = true
-            if (ok) next() else failed()
+            if (ok) return next()
+            // chưa lên hình lần nào thì gỡ lớp này, không để chồng dần sau mỗi vòng phát
+            if (tv !== current) main.post { removeView(tv) }
+            failed()
         }
         tv.surfaceTextureListener = object : TextureView.SurfaceTextureListener {
             override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) {

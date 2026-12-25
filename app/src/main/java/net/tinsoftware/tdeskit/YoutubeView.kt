@@ -58,9 +58,15 @@ class YoutubeView(ctx: Context, ui: Ui, id: String, sound: Boolean, en: Boolean,
                 }
             }
             addView(w, LayoutParams(-1, -1))
-            w.loadDataWithBaseURL(BASE, page(id, sound), "text/html", "utf-8", null)
+            // TV vừa bật thường chưa có mạng: cứ một phút mở lại cho tới khi phát được
+            fun open() {
+                val p = web ?: return
+                p.loadDataWithBaseURL(BASE, page(id, sound), "text/html", "utf-8", null)
+                main.postDelayed({ say("Chưa phát được YouTube. Kiểm tra Internet của TV, hoặc dùng tệp video.", "YouTube is not playing yet. Check the TV's Internet, or use a video file.") }, 30_000)
+                main.postDelayed(::open, 60_000)
+            }
             say("Đang mở YouTube…", "Opening YouTube…")
-            main.postDelayed({ say("Chưa phát được YouTube. Kiểm tra Internet của TV, hoặc dùng tệp video.", "YouTube is not playing yet. Check the TV's Internet, or use a video file.") }, 30_000)
+            open()
         } else say("TV này không có trình duyệt nhúng nên không phát được YouTube. Hãy dùng tệp video.", "This TV has no built-in web player for YouTube. Use a video file instead.")
         addView(note, LayoutParams(-1, -1))
     }

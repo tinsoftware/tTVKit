@@ -78,6 +78,7 @@ class LiveView(ctx: Context, private val c: Config, val mode: String) : FrameLay
     fun stop() {
         alive = false
         ask?.dismiss()
+        stage.animate().cancel()
         main.removeCallbacksAndMessages(null)
         party.stop()
         Music.release()
@@ -177,8 +178,22 @@ class LiveView(ctx: Context, private val c: Config, val mode: String) : FrameLay
     private fun second() {
         if (!alive) return
         if (mode == "wall" && Live.clock() - switched > (if ((msg?.text?.length ?: 0) > 90) 12_000 else 8_000)) nextMsg()
+        if (ticks % 60 == 0) {
+            Net.tick(context)
+            if (ticks > 0) drift()
+        }
+        ticks++
         stage.invalidate()
         main.postDelayed(::second, 1000 - System.currentTimeMillis() % 1000)
+    }
+
+    private var ticks = 0
+
+    /** Bảng số, tỉ số có thể treo cả ngày: mỗi phút xê dịch vài điểm ảnh để không lưu bóng. Phóng nhẹ để mép không hở. */
+    private fun drift() {
+        if (Live.spinning) return
+        val r = kotlin.random.Random
+        stage.animate().scaleX(1.02f).scaleY(1.02f).translationX(ui.px(r.nextInt(-16, 17)).toFloat()).translationY(ui.px(r.nextInt(-9, 10)).toFloat()).setDuration(4000).start()
     }
 
     private var freshSeen = 0

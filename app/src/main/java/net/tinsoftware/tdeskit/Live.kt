@@ -275,6 +275,9 @@ object Live {
         cmd("op" to "show", "mode" to m)
     }
 
+    /** Có sự kiện đang chạy (kể cả khi chỉ hiện trong widget). */
+    val busy get() = mode.isNotEmpty() || queueOn || timerRun
+
     /** Sự kiện đang chiếu có gì để đặt lại không. */
     @Synchronized
     fun canReset() = when (mode) {
@@ -330,8 +333,11 @@ object Live {
     private fun go(run: Boolean) { timerRun = run; if (run) timerEnd = clock() + timerLeft * 1000L }
     private fun hold() { if (timerRun) { timerLeft = timerLeft() ?: 0; timerRun = false } }
 
+    /** Kiểm mã trước khi nhận ảnh, để người không có mã không bắt TV đọc vài MB vào bộ nhớ. */
+    fun knows(k: String) = open && java.security.MessageDigest.isEqual(k.toByteArray(), key.toByteArray())
+
     private fun door(k: String, ip: String, gap: Long) {
-        if (!open || !java.security.MessageDigest.isEqual(k.toByteArray(), key.toByteArray())) throw Bad(403, "closed")
+        if (!knows(k)) throw Bad(403, "closed")
         val t = clock()
         if (t - (lastSend[ip] ?: -gap) < gap) throw Bad(429, "slow")
         if (lastSend.size > 2000) lastSend.clear()

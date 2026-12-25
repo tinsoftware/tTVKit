@@ -50,7 +50,7 @@ object WebServer {
         token = newToken()
         pin = newPin()
         ShareActivity.prefs(ctx).edit().putString("token", token).putBoolean("paired", false).apply()
-        Store.changed()
+        Store.status()
     }
 
     /** Khóa ghép cho máy tính vừa cài app qua ADB – xem [PairReceiver]. */
@@ -101,7 +101,18 @@ object WebServer {
     /** App đang mở trên màn hình. */
     val active @Synchronized get() = users > 0
 
+    private var urlNow: String? = null
+    private var urlAt = 0L
+
+    /** Hỏi địa chỉ mạng tốn vài ms, mà màn hình vòng quay hỏi ở mọi khung hình: nhớ 3 giây. */
     fun url(): String? {
+        if (socket == null) return null
+        val now = System.nanoTime() / 1_000_000
+        if (urlNow == null || now - urlAt > 3000) { urlNow = findUrl(); urlAt = now }
+        return urlNow
+    }
+
+    private fun findUrl(): String? {
         val port = socket?.localPort ?: return null
         val ip = runCatching {
             NetworkInterface.getNetworkInterfaces().toList()
@@ -156,6 +167,9 @@ object WebServer {
             runCatching { send(out, e.code, JSONObject().put("error", e.message)) }
         } catch (e: java.io.IOException) {
             Log.i("tTVKit", "web: $e")
+        } catch (e: OutOfMemoryError) {
+            Log.w("tTVKit", "web: $e")
+            runCatching { send(out, 507, JSONObject().put("error", "memory")) }
         } catch (e: Exception) {
             Log.w("tTVKit", "web", e)
             runCatching { send(out, 400, JSONObject().put("error", e.message ?: "$e")) }
@@ -211,7 +225,7 @@ object WebServer {
         if (++wrong >= 5) {
             wrong = 0
             pin = newPin()
-            Store.changed()
+            Store.status()
         }
         throw Http(403, "pin")
     }
@@ -393,6 +407,8 @@ object WebServer {
     private fun preview(ctx: Context) = ctx.startActivity(Intent(ctx, PreviewActivity::class.java)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
 
+    private val photos = java.util.concurrent.Semaphore(2)
+
     /** Lời chúc (ảnh nằm trong thân yêu cầu, có thể trống) hoặc tên vào vòng quay. */
     private fun guest(r: Req, ip: String, out: OutputStream) {
         if (r.method != "POST") throw Http(405, "method")
@@ -403,8 +419,15 @@ object WebServer {
             if (r.path == "/g/join") Live.join(k, ip, name)
             else {
                 // đọc xong ảnh trước, không giữ khóa của Live trong lúc chờ mạng
-                val b = if (r.len > 0) { if (!Live.open) throw Http(403, "closed"); r.body.readBytes() } else null
-                Live.send(k, ip, name, r.query["text"] ?: "") { f -> b != null && picture(b, f) }
+                if (!Live.knows(k)) throw Http(403, "closed")
+                // mỗi lúc chỉ nhận vài ảnh, TV ít bộ nhớ
+                if (r.len > 0 && !photos.tryAcquire(20, TimeUnit.SECONDS)) throw Http(429, "slow")
+                try {
+                    val b = if (r.len > 0) r.body.readBytes() else null
+                    Live.send(k, ip, name, r.query["text"] ?: "") { f -> b != null && picture(b, f) }
+                } finally {
+                    if (r.len > 0) photos.release()
+                }
             }
         } catch (e: Live.Bad) {
             throw Http(e.code, e.message ?: "")

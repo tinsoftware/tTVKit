@@ -57,10 +57,14 @@ abstract class ServedActivity : Activity() {
 
     abstract fun render()
 
+    /** Màn hình có hiện PIN, tình trạng cập nhật. */
+    protected open val status get() = true
+
     override fun onStart() {
         super.onStart()
         WebServer.acquire(applicationContext)
         Store.listen(reload)
+        if (status) Store.watch(reload)
         render()
     }
 
@@ -71,6 +75,7 @@ abstract class ServedActivity : Activity() {
 
     override fun onStop() {
         Store.unlisten(reload)
+        Store.unwatch(reload)
         WebServer.release()
         super.onStop()
     }
@@ -78,6 +83,7 @@ abstract class ServedActivity : Activity() {
 
 /** Xem thử toàn màn hình – sửa trên điện thoại thì TV đổi theo ngay. */
 class PreviewActivity : ServedActivity() {
+    override val status get() = false
     private var tip: Toast? = null
     private var view: SaverView? = null
     private var event: LiveView? = null

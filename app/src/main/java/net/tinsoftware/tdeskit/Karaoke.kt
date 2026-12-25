@@ -25,6 +25,7 @@ import android.widget.TextView
  * tự lo phím mũi tên / OK; app lo nút Back (hàm tvBack của trang), phím phát nhạc và báo lỗi khi không mở được.
  */
 class KaraokeActivity : ServedActivity() {
+    override val status get() = false
     private lateinit var ui: Ui
     private lateinit var root: FrameLayout
     private lateinit var note: TextView

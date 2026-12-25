@@ -404,11 +404,12 @@ function lvShow(){if(!V)return;const tab=lvTab??V.mode;
   $("tHold").textContent=t(V.timerRun?"tHold":"tRun");$("tHold").disabled=!V.timerOn;$("tAdd").disabled=!V.timerOn||V.timerUp;$("tNow").textContent=V.timerOn?t(V.timerUp?"tUpNow":"tNow")+clk(V.timerUp?-V.timerLeft:V.timerLeft):"";
   val("sA",V.teamA);val("sB",V.teamB);$("sAv").textContent=V.a;$("sBv").textContent=V.b}
 async function lvPoll(){if(!tok||$("app").hidden||document.hidden)return;try{const r=await fetch("/api/live",{headers:{"X-Token":tok}});if(!r.ok)return;const n=await r.json(),first=!V;
-  if(first){const x=await fetch("/api/live/items",{headers:{"X-Token":tok}});$("wItems").value=(await x.json()).items.join("\n")}
+  if((first||n.left!==V.left)&&!isOn("wItems")){const x=await fetch("/api/live/items",{headers:{"X-Token":tok}});$("wItems").value=(await x.json()).items.join("\n")}
   if(first||JSON.stringify(n)!==JSON.stringify(V)){V=n;lvShow()}}catch(e){}}
 setInterval(lvPoll,2000);
-const wheel=()=>lv({op:"wheel",title:$("wTitle").value,prize:$("wPrize").value,numbers:$("wKind").value==="1",items:$("wItems").value.split("\n"),from:+$("wFrom").value||0,to:+$("wTo").value||0,remove:$("wRemove").checked,sound:$("wSound").checked,join:$("wJoin").checked});
-["wTitle","wPrize","wKind","wItems","wFrom","wTo","wRemove","wSound","wJoin"].forEach(i=>LV(i,async()=>{busyW++;try{await wheel()}finally{busyW--}lvShow()},"onchange"));
+// chỉ gửi danh sách tên khi vừa sửa ở đây, nếu không sẽ đè danh sách nhập từ PC
+const wheel=full=>lv({op:"wheel",title:$("wTitle").value,prize:$("wPrize").value,numbers:$("wKind").value==="1",...(full?{items:$("wItems").value.split("\n")}:{}),from:+$("wFrom").value||0,to:+$("wTo").value||0,remove:$("wRemove").checked,sound:$("wSound").checked,join:$("wJoin").checked});
+["wTitle","wPrize","wKind","wItems","wFrom","wTo","wRemove","wSound","wJoin"].forEach(i=>LV(i,async()=>{busyW++;try{await wheel(i==="wItems")}finally{busyW--}lvShow()},"onchange"));
 LV("wSpin",async()=>{await wheel();await lv({op:"spin"})});LV("wClear",()=>lv({op:"winsClear"}));
 LV("gTitle",()=>lv({op:"guest",title:$("gTitle").value}),"onchange");LV("gOpen",()=>lv({op:"guest",open:$("gOpen").checked}),"onchange");LV("gAuto",()=>lv({op:"guest",auto:$("gAuto").checked}),"onchange");LV("gKey",()=>lv({op:"guestKey"}));
 const call=x=>lv({op:"call",prefix:$("qPre").value,counter:$("qCnt").value,digits:+$("qDig").value||0,voice:$("qVoice").checked,...x});

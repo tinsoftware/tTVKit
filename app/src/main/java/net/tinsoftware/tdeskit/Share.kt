@@ -48,6 +48,9 @@ object ShareState {
         private set
     @Volatile var target: ShareTarget? = null
 
+    /** Đang nối hoặc đang chiếu. "error" chỉ là kết quả lần trước, giữ lại cho PC hỏi. */
+    val busy get() = state == "connecting" || state == "playing"
+
     fun set(s: String, e: String = "") { state = s; error = e }
 
     private val sk = Crypt.random(32)

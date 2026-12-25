@@ -44,7 +44,7 @@ object Updater {
     fun set(s: String, e: String = "") {
         state = s
         error = e
-        Store.changed()
+        Store.status()
     }
 
     private fun ready(ctx: Context) = File(ctx.cacheDir, "update.apk")
@@ -55,24 +55,27 @@ object Updater {
     private fun codeOf(p: PackageInfo): Long = if (Build.VERSION.SDK_INT >= 28) p.longVersionCode else p.versionCode.toLong()
 
     fun autoOn(ctx: Context) = prefs(ctx).getBoolean("autoUpdate", true)
-    fun setAuto(ctx: Context, on: Boolean) { prefs(ctx).edit().putBoolean("autoUpdate", on).apply(); Store.changed() }
+    fun setAuto(ctx: Context, on: Boolean) { prefs(ctx).edit().putBoolean("autoUpdate", on).apply(); Store.status() }
 
     /** TV cho app tự thay bản mới không hỏi, và app tự mở lại được sau đó (cai-dat.bat cấp sẵn hai quyền này). */
     fun silent(ctx: Context) = Build.VERSION.SDK_INT >= 31 && ctx.packageManager.canRequestPackageInstalls() && Settings.canDrawOverlays(ctx)
+
+    /** Đang có người dùng: tự cài lúc này thì mất số đang gọi, đồng hồ đang chạy, bài đang hát. */
+    private val inUse get() = ShareState.busy || KaraokeActivity.visible || Live.busy
 
     /** Gọi định kỳ khi app đang mở; tự bỏ qua nếu chưa tới hạn hay đang bận. */
     fun tick(ctx: Context) {
         val app = ctx.applicationContext
         val p = prefs(app)
         val since = System.currentTimeMillis() - p.getLong("updateTry", 0)
-        if (!autoOn(app) || busy || state == "confirm" || since in 0 until DAY || !WebServer.active || ShareState.state != "idle") return
+        if (!autoOn(app) || busy || state == "confirm" || since in 0 until DAY || !WebServer.active || inUse) return
         p.edit().putLong("updateTry", System.currentTimeMillis()).apply()
         pool.execute {
             try {
                 val r = check() ?: return@execute set("idle")
                 download(app, r)
-                // không chen vào lúc đang xem trình chiếu; TV phải hỏi thì để người dùng tự bấm trong bảng chọn
-                if (silent(app) && ShareState.state == "idle") install(app, ready(app)) else set("idle")
+                // không chen vào lúc đang chiếu, hát hay có sự kiện; TV phải hỏi thì để người dùng tự bấm trong bảng chọn
+                if (silent(app) && !inUse) install(app, ready(app)) else set("idle")
             } catch (e: Exception) {
                 Log.i("tDesKit", "update: $e")
                 set("idle")   // việc ngầm: không làm phiền, hôm sau thử lại
@@ -185,7 +188,7 @@ object Updater {
                         if (got > r.size) throw Fail("file")
                         o.write(b, 0, n)
                         val p = (got * 100 / r.size).toInt()
-                        if (p / 10 != percent / 10) { percent = p; Store.changed() } else percent = p
+                        if (p / 10 != percent / 10) { percent = p; Store.status() } else percent = p
                     }
                 }
             }

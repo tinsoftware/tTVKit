@@ -65,6 +65,12 @@ object Store {
     fun unlisten(l: () -> Unit) { listeners -= l }
     fun changed() { main.post { listeners.forEach { it() } } }
 
+    // Tình trạng app (cập nhật, mã PIN, ghép máy): chỉ bảng chọn cần vẽ lại. Báo chung với hồ sơ thì tTVKit dựng lại từ đầu, video đang chiếu bị quay về đầu.
+    private val watchers = CopyOnWriteArraySet<() -> Unit>()
+    fun watch(l: () -> Unit) { watchers += l }
+    fun unwatch(l: () -> Unit) { watchers -= l }
+    fun status() { main.post { watchers.forEach { it() } } }
+
     fun mediaFiles(): List<File> =
         media.listFiles { f -> kind(f.name) != null }?.sortedBy { it.name.lowercase() } ?: emptyList()
 
@@ -116,8 +122,7 @@ object Store {
         z.flush()
     }
 
-    /** Nhập hồ sơ: giải nén đủ vào thư mục tạm rồi mới thay – hồ sơ hỏng thì giữ nguyên bản đang dùng. */
-    @Synchronized
+    /** Nhập hồ sơ: giải nén đủ vào thư mục tạm rồi mới thay – hồ sơ hỏng thì giữ nguyên bản đang dùng. Chỉ khóa lúc thay, không khóa lúc chờ mạng. */
     fun import(input: InputStream) {
         val tmp = tmpFile().apply { mkdirs() }
         try {
@@ -153,25 +158,29 @@ object Store {
                     }
                 }
             }
-            val c = requireNotNull(cfg) { "config.json" }
-            c.put("syncUrl", config.syncUrl)
-            // hồ sơ soạn trên PC chưa lấy danh sách app: giữ các app đã chọn trên TV này
-            if (!c.has("homeApps")) c.put("homeApps", org.json.JSONArray(config.homeApps))
-            logo.delete()
-            File(tmp, "logo.png").let { if (it.exists()) move(it, logo) }
-            media.deleteRecursively()
-            move(tm, media)
-            // hồ sơ của tDesKit bản chưa biết nhạc (không ghi số bài): giữ nhạc đang có trên TV
-            if (ts.list().isNullOrEmpty() && !c.has("songs")) { if (!c.has("music")) c.put("music", config.music).put("musicVol", config.musicVol) }
-            else { music.deleteRecursively(); move(ts, music) }
-            before.delete()
-            // màn hình trước khi dùng mẫu dịp lễ, để bỏ mẫu trên TV vẫn về đúng
-            File(tmp, "before.json").let { f -> if (f.length() in 1..100_000 && runCatching { JSONObject(f.readText()) }.isSuccess) move(f, before) }
-            own = null   // hồ sơ mới: bản tự chỉnh cũ không còn đúng
-            save(Config.from(c))
+            swap(requireNotNull(cfg) { "config.json" }, tmp, tm, ts)
         } finally {
             tmp.deleteRecursively()
         }
+    }
+
+    @Synchronized
+    private fun swap(c: JSONObject, tmp: File, tm: File, ts: File) {
+        c.put("syncUrl", config.syncUrl)
+        // hồ sơ soạn trên PC chưa lấy danh sách app: giữ các app đã chọn trên TV này
+        if (!c.has("homeApps")) c.put("homeApps", org.json.JSONArray(config.homeApps))
+        logo.delete()
+        File(tmp, "logo.png").let { if (it.exists()) move(it, logo) }
+        media.deleteRecursively()
+        move(tm, media)
+        // hồ sơ của tDesKit bản chưa biết nhạc (không ghi số bài): giữ nhạc đang có trên TV
+        if (ts.list().isNullOrEmpty() && !c.has("songs")) { if (!c.has("music")) c.put("music", config.music).put("musicVol", config.musicVol) }
+        else { music.deleteRecursively(); move(ts, music) }
+        before.delete()
+        // màn hình trước khi dùng mẫu dịp lễ, để bỏ mẫu trên TV vẫn về đúng
+        File(tmp, "before.json").let { f -> if (f.length() in 1..100_000 && runCatching { JSONObject(f.readText()) }.isSuccess) move(f, before) }
+        own = null   // hồ sơ mới: bản tự chỉnh cũ không còn đúng
+        save(Config.from(c))
     }
 
     /** Cách bày người dùng tự chỉnh, để bấm trái / phải trên remote quay về được sau khi xem các bố cục mẫu. */
