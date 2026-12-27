@@ -5,6 +5,7 @@ import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -52,6 +53,14 @@ class LiveTest {
         bad(409) { act("op", "spin") }
         act("op", "unwin", "i", 0)
         assertEquals(1, Live.pool().size)
+    }
+
+    @Test fun listChangeIsSeen() {
+        act("op", "wheel", "items", names("An", "Bình")); val r = Live.state().getString("itemsRev")
+        act("op", "wheel", "title", "Tiệc"); assertEquals(r, Live.state().getString("itemsRev"))
+        assertEquals(listOf("An", "Bình"), Live.items)
+        // đổi tên, số lượng vẫn hai
+        act("op", "wheel", "items", names("An", "Cúc")); assertNotEquals(r, Live.state().getString("itemsRev"))
     }
 
     @Test fun drawIsFair() {

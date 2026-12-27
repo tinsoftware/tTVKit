@@ -101,7 +101,7 @@ progress{width:100%;margin-top:10px}
       <div id="wItemsB"><label class="f" for="wItems" data-t="wItems"></label><textarea id="wItems" rows="6"></textarea></div>
       <div id="wNumB" class="g"><div><label class="f" for="wFrom" data-t="wFrom"></label><input type="number" id="wFrom" min="0"></div><div><label class="f" for="wTo" data-t="wTo"></label><input type="number" id="wTo" min="0"></div></div>
       <label class="c"><input type="checkbox" id="wRemove"><span data-t="wRemove"></span></label><label class="c"><input type="checkbox" id="wSound"><span data-t="wSound"></span></label><label class="c"><input type="checkbox" id="wJoin"><span data-t="wJoin"></span></label>
-      <div class="row"><button class="p" id="wSpin" data-t="wSpin"></button><button class="x" id="wClear" data-t="wClear"></button></div><p class="hint" id="wLeft"></p><div id="wWins"></div></div>
+      <div class="row"><button class="p" id="wSpin" data-t="wSpin"></button><button class="x" id="wClear" data-t="wClear"></button></div><p class="hint" id="wLeft"></p><details id="wGuests" hidden><summary id="wGuestsT"></summary><div id="wGuestL"></div><div class="row" style="margin-top:6px"><button class="x" id="wGuestX" data-t="wGuestX"></button></div></details><div id="wWins"></div></div>
     <div id="lv_wall" hidden><label class="f" for="gTitle" data-t="gTitle"></label><input id="gTitle" maxlength="80">
       <label class="c"><input type="checkbox" id="gOpen"><span data-t="gOpen"></span></label><label class="c"><input type="checkbox" id="gAuto"><span data-t="gAuto"></span></label>
       <p class="hint" data-t="gHint"></p><div id="gList"></div><div class="row"><button class="x" id="gKey" data-t="gKey"></button></div></div>
@@ -266,7 +266,7 @@ staffL:"Sinh nhật nhân viên, mỗi dòng một người",roomsL:"Lịch phò
 ratesL:"Tỷ giá, giá vàng, mỗi dòng một loại, tối đa 6",ratesHint:"USD, EUR, JPY… hoặc XAU (vàng thế giới) tự cập nhật mỗi ngày, chỉ để tham khảo. Giá tự nhập: Vàng SJC | giá mua | giá bán.",liveHint:"Đếm giờ, tỉ số, số đang gọi và mã gửi lời chúc chỉ hiện khi bạn bật ở mục Sự kiện.",
 schT:"Lịch phát",autoOcc:"Tới dịp lễ thì tự đổi mẫu",schHint:"Lịch riêng: dòng trên được ưu tiên. Để trống giờ hoặc ngày là không giới hạn. Ngày ghi dạng 24/12 hoặc 24/12/2026.",sAdd:"Thêm lịch",show1:"Hiện",d1:"Từ ngày",d2:"Đến ngày",
 evT:"Sự kiện",evHint:"Chọn một mục để chiếu kín màn hình TV. Bấm Màn hình tTVKit là về như cũ.",m_:"Màn hình tTVKit",m_wheel:"Vòng quay",m_wall:"Khách gửi",m_queue:"Gọi số",m_timer:"Đếm giờ",m_score:"Tỉ số",lvOff:"Tắt",
-wTitle:"Tiêu đề",wPrize:"Giải đang quay",wKind:"Kiểu quay",wNames:"Tên người, phần thưởng",wNums:"Quay số",wItems:"Danh sách, mỗi dòng một tên",wFrom:"Từ số",wTo:"Đến số",wRemove:"Ai trúng rồi thì bỏ ra",wSound:"Âm thanh",wJoin:"Khách quét mã để tự ghi tên",wSpin:"Quay",wClear:"Xóa danh sách trúng",wLeft:"Còn trong vòng quay: ",wJoined:"khách tự ghi: ",
+wTitle:"Tiêu đề",wPrize:"Giải đang quay",wKind:"Kiểu quay",wNames:"Tên người, phần thưởng",wNums:"Quay số",wItems:"Danh sách, mỗi dòng một tên",wFrom:"Từ số",wTo:"Đến số",wRemove:"Ai trúng rồi thì bỏ ra",wSound:"Âm thanh",wJoin:"Khách quét mã để tự ghi tên",wSpin:"Quay",wClear:"Xóa danh sách trúng",wLeft:"Còn trong vòng quay: ",wJoined:"khách tự ghi: ",wGuests:"Tên khách tự ghi",wGuestX:"Xóa hết tên khách tự ghi",wGuestAsk:"Bỏ hết tên khách tự ghi khỏi vòng quay?",
 gTitle:"Tiêu đề trên TV",gOpen:"Nhận lời chúc",gAuto:"Hiện ngay, không cần duyệt",gHint:"Khách vào cùng Wi-Fi, quét mã trên TV. Lời chúc chờ duyệt ở đây; bấm Cho hiện thì lên TV.",gOk:"Cho hiện",gHide:"Ẩn",gKey:"Đổi mã QR",gNone:"Chưa có lời chúc nào.",
 qPre:"Chữ trước số",qCnt:"Quầy",qNum:"Số",qDig:"Số chữ số",qVoice:"Đọc bằng giọng nói",qNoVoice:"TV này không có giọng đọc cho ngôn ngữ đang dùng nên chỉ có tiếng chuông. Có thể cài giọng trong phần Chuyển văn bản thành giọng nói của TV.",qNext:"Gọi số tiếp",qAgain:"Gọi lại",qCall:"Gọi số đã nhập",qNow:"Đang gọi: ",
 tMin:"Số phút",tName:"Tên (không bắt buộc)",tGo:"Đếm ngược",tUp:"Bấm giờ từ 0",tUpNow:"Đã qua ",tHold:"Tạm dừng",tRun:"Chạy tiếp",tAdd:"Thêm 1 phút",tNow:"Còn ",sA:"Đội A",sB:"Đội B",sZero:"Về 0 – 0",
@@ -298,7 +298,7 @@ staffL:"Staff birthdays, one person per line (day/month)",roomsL:"Room bookings,
 ratesL:"Rates, one per line, up to 6",ratesHint:"USD, EUR, JPY… or XAU (world gold) update daily, for reference only. Your own prices: SJC gold | buy | sell.",liveHint:"The timer, score, queue number and wishes code only appear once you turn them on under Live event.",
 schT:"Schedule",autoOcc:"Switch templates on holidays",schHint:"Your schedule: the top line wins. Empty times or dates mean no limit. Dates are day/month, 24/12 or 24/12/2026.",sAdd:"Add",show1:"Show",d1:"From date",d2:"To date",
 evT:"Live event",evHint:"Pick one to fill the TV screen. tTVKit screen brings back the usual one.",m_:"tTVKit screen",m_wheel:"Lucky draw",m_wall:"Guest wishes",m_queue:"Queue",m_timer:"Timer",m_score:"Score",lvOff:"Turn off",
-wTitle:"Title",wPrize:"Current prize",wKind:"Type",wNames:"Names or prizes",wNums:"Numbers",wItems:"List, one name per line",wFrom:"From",wTo:"To",wRemove:"Take winners out of the draw",wSound:"Sound",wJoin:"Guests scan a code to add their name",wSpin:"Spin",wClear:"Clear winners",wLeft:"Still in the draw: ",wJoined:"added by guests: ",
+wTitle:"Title",wPrize:"Current prize",wKind:"Type",wNames:"Names or prizes",wNums:"Numbers",wItems:"List, one name per line",wFrom:"From",wTo:"To",wRemove:"Take winners out of the draw",wSound:"Sound",wJoin:"Guests scan a code to add their name",wSpin:"Spin",wClear:"Clear winners",wLeft:"Still in the draw: ",wJoined:"added by guests: ",wGuests:"Names added by guests",wGuestX:"Remove all guest names",wGuestAsk:"Take all guest names out of the draw?",
 gTitle:"Title on the TV",gOpen:"Accept wishes",gAuto:"Show at once, no approval",gHint:"Guests join the same Wi-Fi and scan the code on the TV. Wishes wait here; press Show to put one on the TV.",gOk:"Show",gHide:"Hide",gKey:"New QR code",gNone:"No wishes yet.",
 qPre:"Letters before the number",qCnt:"Counter",qNum:"Number",qDig:"Digits",qVoice:"Read aloud",qNoVoice:"This TV has no voice for the current language, so only the chime plays. A voice can be added in the TV's text-to-speech settings.",qNext:"Call next",qAgain:"Call again",qCall:"Call this number",qNow:"Now serving: ",
 tMin:"Minutes",tName:"Name (optional)",tGo:"Count down",tUp:"Stopwatch from 0",tUpNow:"Elapsed: ",tHold:"Pause",tRun:"Resume",tAdd:"Add 1 minute",tNow:"Left: ",sA:"Team A",sB:"Team B",sZero:"Reset to 0 – 0",
@@ -452,6 +452,8 @@ function lvShow(){if(!V)return;const tab=lvTab??V.mode;
   val("wTitle",V.title);val("wPrize",V.prize);val("wKind",V.numbers?"1":"");val("wFrom",V.from);val("wTo",V.to);chk("wRemove",V.remove);chk("wSound",V.sound);chk("wJoin",V.join);
   $("wItemsB").hidden=$("wKind").value==="1";$("wNumB").hidden=!$("wItemsB").hidden;$("wSpin").disabled=V.spinning||!V.left;
   $("wLeft").textContent=t("wLeft")+V.left+(V.joined.length?" ("+t("wJoined")+V.joined.length+")":"");
+  $("wGuests").hidden=!V.joined.length||V.numbers;$("wGuestsT").textContent=t("wGuests")+" ("+V.joined.length+")";
+  $("wGuestL").replaceChildren(...V.joined.slice(0,300).map(n=>el("div",{className:"app"},el("label",{textContent:n}),el("button",{className:"x",textContent:t("del"),onclick:()=>guard(()=>lv({op:"joinDel",name:n}))}))),...(V.joined.length>300?[el("p",{className:"hint",textContent:"…"})]:[]));
   $("wWins").replaceChildren(...V.winners.map((w,i)=>el("div",{className:"app"},el("label",{textContent:(V.winners.length-i)+". "+w.name+(w.prize?" – "+w.prize:"")}),el("button",{className:"x",textContent:t("del"),onclick:()=>guard(()=>lv({op:"unwin",i}))}))));
   val("gTitle",V.wallTitle);chk("gOpen",V.open);chk("gAuto",V.auto);
   $("gList").replaceChildren(...(V.msgs.length?V.msgs:[]).map(m=>el("div",{className:"n"},...(m.photo?[el("img",{src:"/api/live/photo?id="+m.id+"&t="+tok,alt:"",loading:"lazy",style:"max-width:100%;max-height:180px;border-radius:8px"})]:[]),
@@ -462,13 +464,16 @@ function lvShow(){if(!V)return;const tab=lvTab??V.mode;
   $("tHold").textContent=t(V.timerRun?"tHold":"tRun");$("tHold").disabled=!V.timerOn;$("tAdd").disabled=!V.timerOn||V.timerUp;$("tNow").textContent=V.timerOn?t(V.timerUp?"tUpNow":"tNow")+clk(V.timerUp?-V.timerLeft:V.timerLeft):"";
   val("sA",V.teamA);val("sB",V.teamB);$("sAv").textContent=V.a;$("sBv").textContent=V.b}
 async function lvPoll(){if(!tok||$("app").hidden||document.hidden)return;try{const r=await fetch("/api/live",{headers:{"X-Token":tok}});if(!r.ok)return;const n=await r.json(),first=!V;
-  if((first||n.left!==V.left)&&!isOn("wItems")){const x=await fetch("/api/live/items",{headers:{"X-Token":tok}});$("wItems").value=(await x.json()).items.join("\n")}
+  if(n.itemsRev!==wRev&&!wDirty){const x=await(await fetch("/api/live/items",{headers:{"X-Token":tok}})).json();if(!wDirty){$("wItems").value=x.items.join("\n");wRev=x.itemsRev}}
   if(first||JSON.stringify(n)!==JSON.stringify(V)){V=n;lvShow()}}catch(e){}}
 setInterval(lvPoll,2000);
-// chỉ gửi danh sách tên khi vừa sửa ở đây, nếu không sẽ đè danh sách nhập từ PC
-const wheel=full=>lv({op:"wheel",title:$("wTitle").value,prize:$("wPrize").value,numbers:$("wKind").value==="1",...(full?{items:$("wItems").value.split("\n")}:{}),from:+$("wFrom").value||0,to:+$("wTo").value||0,remove:$("wRemove").checked,sound:$("wSound").checked,join:$("wJoin").checked});
-["wTitle","wPrize","wKind","wItems","wFrom","wTo","wRemove","wSound","wJoin"].forEach(i=>LV(i,async()=>{busyW++;try{await wheel(i==="wItems")}finally{busyW--}lvShow()},"onchange"));
-LV("wSpin",async()=>{await wheel();await lv({op:"spin"})});LV("wClear",()=>lv({op:"winsClear"}));
+// chỉ gửi danh sách tên khi vừa sửa ở đây, nếu không sẽ đè danh sách nhập từ PC; TV báo danh sách đổi (itemsRev) thì tải lại
+let wRev=null,wDirty=false,wTimer=0;
+const wheel=async()=>{clearTimeout(wTimer);const full=wDirty;wDirty=false;try{await wheelSend(full);if(full&&!wDirty)wRev=V.itemsRev}catch(e){wDirty=wDirty||full;throw e}};
+$("wItems").oninput=()=>{wDirty=true;clearTimeout(wTimer);wTimer=setTimeout(()=>guard(wheel),900)};
+const wheelSend=full=>lv({op:"wheel",title:$("wTitle").value,prize:$("wPrize").value,numbers:$("wKind").value==="1",...(full?{items:$("wItems").value.split("\n")}:{}),from:+$("wFrom").value||0,to:+$("wTo").value||0,remove:$("wRemove").checked,sound:$("wSound").checked,join:$("wJoin").checked});
+["wTitle","wPrize","wKind","wItems","wFrom","wTo","wRemove","wSound","wJoin"].forEach(i=>LV(i,async()=>{busyW++;try{await wheel()}finally{busyW--}lvShow()},"onchange"));
+LV("wSpin",async()=>{await wheel();await lv({op:"spin"})});LV("wClear",()=>lv({op:"winsClear"}));LV("wGuestX",async()=>{if(confirm(t("wGuestAsk")))await lv({op:"joinClear"})});
 LV("gTitle",()=>lv({op:"guest",title:$("gTitle").value}),"onchange");LV("gOpen",()=>lv({op:"guest",open:$("gOpen").checked}),"onchange");LV("gAuto",()=>lv({op:"guest",auto:$("gAuto").checked}),"onchange");LV("gKey",()=>lv({op:"guestKey"}));
 const call=x=>lv({op:"call",prefix:$("qPre").value,counter:$("qCnt").value,digits:+$("qDig").value||0,voice:$("qVoice").checked,...x});
 LV("qNext",()=>call({step:1}));LV("qAgain",()=>call({}));LV("qCall",()=>call({number:+$("qNum").value||0}));LV("qOff",()=>lv({op:"queueOff"}));

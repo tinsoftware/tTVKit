@@ -304,7 +304,7 @@ object WebServer {
                 send(out, 200, Family.state(key).apply { extra?.optString("key")?.let { if (it.isNotEmpty()) put("key", it) } })
             }
             "GET /api/live" -> send(out, 200, Live.state())
-            "GET /api/live/items" -> send(out, 200, JSONObject().put("items", JSONArray(Live.items)))
+            "GET /api/live/items" -> send(out, 200, synchronized(Live) { JSONObject().put("items", JSONArray(Live.items)).put("itemsRev", Live.itemsRev) })
             "GET /api/live/photo" -> file(out, Live.photo(r.query["id"]?.toIntOrNull() ?: 0), "image/jpeg")
             "POST /api/live" -> {
                 val j = r.json()

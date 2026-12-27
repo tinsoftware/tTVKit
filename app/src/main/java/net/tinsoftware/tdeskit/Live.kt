@@ -39,6 +39,8 @@ object Live {
     /** true = quay số trong khoảng [from]…[to] */
     var numbers = false; private set
     var items = emptyList<String>(); private set
+    /** Đổi khi danh sách tên đổi, để PC và điện thoại biết mà tải lại – số tên có thể vẫn như cũ. */
+    val itemsRev get() = "${items.size}-${Integer.toHexString(items.hashCode())}"
     var from = 1; private set
     var to = 100; private set
     var remove = true; private set
@@ -377,7 +379,7 @@ object Live {
     /** Trạng thái cho PC và điện thoại. */
     @Synchronized
     fun state(): JSONObject = JSONObject()
-        .put("mode", mode).put("title", title).put("prize", prize).put("numbers", numbers).put("count", items.size).put("from", from).put("to", to)
+        .put("mode", mode).put("title", title).put("prize", prize).put("numbers", numbers).put("count", items.size).put("itemsRev", itemsRev).put("from", from).put("to", to)
         .put("remove", remove).put("sound", sound).put("join", join).put("joined", arr(joined.map { it.name })).put("left", pool().size + if (spinning && remove) 1 else 0)
         .put("spinning", spinning).put("spinId", spinId).put("winners", arr(winners.map { JSONObject().put("name", it.name).put("prize", it.prize).put("at", it.at) }))
         .put("open", open).put("auto", auto).put("wallTitle", wallTitle).put("url", guestUrl())
