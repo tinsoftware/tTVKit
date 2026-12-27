@@ -359,6 +359,8 @@ class FamilyActivity : ServedActivity() {
         inside = !Family.pinSet || System.currentTimeMillis() < Family.openTill
     }
 
+    override val reread get() = true
+
     override fun onStop() {
         // rời màn hình này để cấp quyền rồi quay lại thì chưa hỏi lại
         inside = inside && System.currentTimeMillis() < Family.openTill

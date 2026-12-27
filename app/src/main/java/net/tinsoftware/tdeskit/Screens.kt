@@ -68,9 +68,17 @@ abstract class ServedActivity : Activity() {
         render()
     }
 
+    /** Màn hình có hiện quyền: trang Cài đặt của TV thường chỉ đè lên, không qua onStop / onStart, nên quay lại thì phải đọc lại. */
+    protected open val reread get() = false
+    private var left = false
+
+    override fun onPause() { left = true; super.onPause() }
+
     override fun onResume() {
         super.onResume()
         Updater.shown()
+        if (left && reread) render()
+        left = false
     }
 
     override fun onStop() {
@@ -348,6 +356,7 @@ object HomeSetting {
 }
 
 class MainActivity : ServedActivity() {
+    override val reread get() = true
     private lateinit var ui: Ui
     private var focus = 0
     private val main = Handler(Looper.getMainLooper())
