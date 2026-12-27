@@ -3,13 +3,16 @@ package net.tinsoftware.tdeskit
 import android.app.AppOpsManager
 import android.app.admin.DeviceAdminReceiver
 import android.app.admin.DevicePolicyManager
+import android.app.usage.UsageStatsManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import org.json.JSONArray
@@ -98,11 +101,34 @@ object Family {
 
     fun overlay() = Settings.canDrawOverlays(app)
 
+    private var usageAt = 0L
+    private var usageSeen = false
+
+    /**
+     * Biết app nào đang mở. Có hãng ghi "Được phép" trong Cài đặt mà để chế độ "mặc định", quyền nằm ở chỗ khác; nên TV không trả lời
+     * rõ là cho phép thì thử đọc thật: đọc được là có quyền. App này vừa mở nên có quyền thì luôn có ít nhất một dòng.
+     */
+    @Synchronized
     fun usage(): Boolean {
-        val m = app.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
-        @Suppress("DEPRECATION")
-        return m.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), app.packageName) == AppOpsManager.MODE_ALLOWED
+        val mode = usageMode()
+        if (mode == AppOpsManager.MODE_ALLOWED) return true
+        if (mode == AppOpsManager.MODE_DEFAULT && app.checkCallingOrSelfPermission(android.Manifest.permission.PACKAGE_USAGE_STATS) == PackageManager.PERMISSION_GRANTED) return true
+        val t = SystemClock.elapsedRealtime()
+        if (usageAt == 0L || t - usageAt > 3000) {
+            usageAt = t
+            usageSeen = runCatching {
+                val now = System.currentTimeMillis()
+                (app.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager).queryEvents(now - 6 * 3600_000, now)?.hasNextEvent() == true
+            }.getOrDefault(false)
+        }
+        return usageSeen
     }
+
+    /** Chế độ TV báo, để hiện khi cần dò lỗi: 0 cho phép, 1 bỏ qua, 2 chặn, 3 mặc định. */
+    fun usageMode(): Int = runCatching {
+        @Suppress("DEPRECATION")
+        (app.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager).checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), app.packageName)
+    }.getOrDefault(-1)
 
     val adminName get() = ComponentName(app, FamilyAdmin::class.java)
     private fun dpm() = app.getSystemService(Context.DEVICE_POLICY_SERVICE) as? DevicePolicyManager

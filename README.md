@@ -33,7 +33,7 @@ Một APK, không cần tài khoản, không cần máy chủ, không quảng c�
   *nhắn lên TV* – câu có sẵn, chữ hoặc ảnh chiếu kín màn hình, đè lên app đang xem; báo lại *đã hiện / đã đọc*; xong thì xem tiếp, dừng phim hoặc tắt màn hình ·
   *giờ xem TV* – hạn mức ngày thường / cuối tuần, giờ ngủ, nhắc nghỉ mắt, báo trước 10 và 2 phút, màn khóa mở bằng mã 4 số của bố mẹ, con xin thêm giờ hoặc nhận việc nhà để bố mẹ duyệt, app không tính giờ, hỏi mã khi vào Cài đặt TV. Chưa đặt mã thì chỉ nhắc, không khóa.
   Cần quyền *Hiện trên ứng dụng khác*; nên có *Truy cập dữ liệu sử dụng* (biết app đang mở) và *quản trị thiết bị* (chỉ để tắt màn hình; có quyền này thì TV không cho gỡ app, tắt Gia đình để trả lại). Không chặn được khôi phục cài đặt gốc, và chuyển HDMI thì tùy TV.
-  *Dùng từ xa qua 4G* (tắt sẵn): ghép điện thoại bằng mã QR dùng một lần, rồi nhắn, khóa, cho xem thêm từ bất cứ đâu ở `tdeskit.tinsoftware.net/tv`; bật được thông báo khi con xin thêm giờ.
+  *Dùng từ xa qua 4G* (tắt sẵn): ghép điện thoại bằng mã QR dùng một lần, rồi nhắn, khóa, cho xem thêm và *tùy chỉnh TV* từ bất cứ đâu ở `tdeskit.tinsoftware.net/tv` (đã đặt mã của bố mẹ thì phải nhập mã); bật được thông báo khi con xin thêm giờ.
 - **Mở nhanh app:** đang xem màn hình thì bấm **mũi tên xuống** để hiện các app cài trên TV (YouTube, Apple TV…).
 - **Tùy chỉnh bằng điện thoại / máy tính:** mở tDesKit trên TV, quét mã QR. Đang xem thử thì sửa gì TV đổi theo ngay.
 - **Màn hình chính:** logo + lưới app chọn sẵn (thử nghiệm).

@@ -127,7 +127,7 @@
     <string name="fam_remote_drop">Remove</string>
     <string name="fam_remote_many">12 phones are paired. Remove an old one and try again.</string>
     <string name="fam_remote_done">Phone paired</string>
-    <string name="fam_remote_how">Scan with your phone camera. The code works once, within 10 minutes.\n\nMessages, photos and screen time are encrypted between your phone and the TV. The server cannot read them.</string>
+    <string name="fam_remote_how">Scan with your phone camera. The code works once, within 10 minutes.\n\nMessages, photos, screen time and settings are encrypted between your phone and the TV. The server cannot read them.</string>
     <string name="fam_rules">Parent code and limits</string>
     <string name="fam_pin">Parent code (4 digits)</string>
     <string name="fam_pin_change">Change</string>
@@ -154,6 +154,7 @@
     <string name="fam_need_over">The TV has not allowed tDesKit to display over other apps.</string>
     <string name="fam_need_on">Turn screen time on first.</string>
     <string name="fam_find">Find tDesKit in the list and turn it on.</string>
+    <string name="fam_usage_still">The TV still does not let tDesKit see which app is open (code %1$d).\n\nOpen that page again, switch tDesKit off, then on. If it still fails, open tDesKit on your PC, click Family, then Grant TV permissions.</string>
     <string name="fam_no_page">This TV has no page for this. On your PC, open tDesKit, click Family, then Grant TV permissions; or run:</string>
     <string name="fam_min">%1$d min</string>
     <string name="fam_hour">%1$d h</string>

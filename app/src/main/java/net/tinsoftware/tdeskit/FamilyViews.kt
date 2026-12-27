@@ -360,6 +360,20 @@ class FamilyActivity : ServedActivity() {
     }
 
     override val reread get() = true
+    private var usageAsked = false
+
+    override fun onResume() {
+        super.onResume()
+        if (!usageAsked) return
+        usageAsked = false
+        // TV có khi ghi nhận quyền chậm một nhịp: chờ rồi mới xem lại
+        window.decorView.postDelayed({
+            if (isFinishing) return@postDelayed
+            if (inside && pad == null) rows()
+            if (!Family.usage()) android.app.AlertDialog.Builder(this).setTitle(R.string.fam_perm_usage)
+                .setMessage(getString(R.string.fam_usage_still, Family.usageMode())).setPositiveButton(android.R.string.ok, null).show()
+        }, 1500)
+    }
 
     override fun onStop() {
         // rời màn hình này để cấp quyền rồi quay lại thì chưa hỏi lại
@@ -446,7 +460,7 @@ class FamilyActivity : ServedActivity() {
         sw(R.string.fam_time, Family.timeOn) { Family.setTime(!Family.timeOn); rows() }
         head(R.string.fam_perm)
         need(R.string.fam_perm_over, Family.overlay()) { ask(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "SYSTEM_ALERT_WINDOW") }
-        need(R.string.fam_perm_usage, Family.usage()) { ask(Settings.ACTION_USAGE_ACCESS_SETTINGS, "GET_USAGE_STATS") }
+        need(R.string.fam_perm_usage, Family.usage()) { usageAsked = true; ask(Settings.ACTION_USAGE_ACCESS_SETTINGS, "GET_USAGE_STATS") }
         need(R.string.fam_perm_admin, Family.admin()) {
             Family.openTill = System.currentTimeMillis() + Family.OPEN
             runCatching {

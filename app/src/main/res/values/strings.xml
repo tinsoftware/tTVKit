@@ -128,7 +128,7 @@
     <string name="fam_remote_drop">Bỏ</string>
     <string name="fam_remote_many">Đã ghép 12 máy. Bỏ bớt máy cũ rồi thử lại.</string>
     <string name="fam_remote_done">Đã ghép điện thoại</string>
-    <string name="fam_remote_how">Quét mã bằng máy ảnh của điện thoại. Mã dùng một lần, trong 10 phút.\n\nTin nhắn, ảnh và giờ xem được mã hóa giữa điện thoại và TV, máy chủ không đọc được.</string>
+    <string name="fam_remote_how">Quét mã bằng máy ảnh của điện thoại. Mã dùng một lần, trong 10 phút.\n\nTin nhắn, ảnh, giờ xem và cài đặt được mã hóa giữa điện thoại và TV, máy chủ không đọc được.</string>
     <string name="fam_rules">Mã của bố mẹ và giờ xem</string>
     <string name="fam_pin">Mã của bố mẹ (4 số)</string>
     <string name="fam_pin_change">Đổi mã</string>
@@ -155,6 +155,7 @@
     <string name="fam_need_over">TV chưa cho tDesKit hiện trên ứng dụng khác.</string>
     <string name="fam_need_on">Bật đếm giờ xem TV trước đã.</string>
     <string name="fam_find">Tìm tDesKit trong danh sách rồi bật lên.</string>
+    <string name="fam_usage_still">TV vẫn chưa cho tDesKit biết app nào đang mở (mã %1$d).\n\nVào lại trang đó, tắt dòng tDesKit rồi bật lại. Vẫn không được thì trên máy tính mở tDesKit, bấm Gia đình rồi Cấp quyền cho TV.</string>
     <string name="fam_no_page">TV này không có trang cấp quyền. Trên máy tính, mở tDesKit, bấm Gia đình rồi Cấp quyền cho TV; hoặc chạy lệnh:</string>
     <string name="fam_min">%1$d phút</string>
     <string name="fam_hour">%1$d giờ</string>

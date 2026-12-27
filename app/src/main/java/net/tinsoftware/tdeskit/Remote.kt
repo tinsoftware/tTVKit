@@ -30,7 +30,7 @@ import javax.net.ssl.SSLSocketFactory
 /**
  * "Gia đình" từ xa: điện thoại của bố mẹ mở trang tdeskit.tinsoftware.net/tv, nói chuyện với TV qua máy chủ chuyển tiếp. Tắt sẵn.
  * Nội dung mã hóa đầu cuối (web/public/tv/crypt.js kho tDesKit – đổi một bên thì đổi cả hai), máy chủ chỉ thấy gói đã mã hóa.
- * Từ xa chỉ gọi được phần Gia đình; giờ xem vẫn đòi mã của bố mẹ.
+ * Từ xa gọi được phần Gia đình và phần tùy chỉnh TV ([WebServer.remote]); giờ xem và tùy chỉnh đòi mã của bố mẹ nếu đã đặt.
  */
 object Remote {
     class Push(val endpoint: String, val p256dh: String, val auth: String, val lang: String)
@@ -41,6 +41,8 @@ object Remote {
     const val PAIR_MS = 600_000L
     private const val MAX_DEVS = 12
     private const val MAX_PHOTO = 900_000L
+    /** Tệp lớn nhất gửi từ xa, chia khúc: video dài thì chép ở trong nhà. */
+    const val MAX_FILE = 40_000_000L
     private lateinit var app: Context
     private lateinit var file: File
     private val devs = ArrayList<Dev>()
@@ -49,6 +51,7 @@ object Remote {
     private var secret = ByteArray(0)
     private var vapid = ""
     private val out = Executors.newSingleThreadExecutor { r -> Thread(r, "tdk-push").apply { isDaemon = true } }
+    private val work = Executors.newSingleThreadExecutor { r -> Thread(r, "tdk-setup").apply { isDaemon = true } }
     @Volatile var on = false; private set
     /** Đang nối được với máy chủ. */
     @Volatile var online = false; private set
@@ -136,7 +139,7 @@ object Remote {
     }
 
     @Synchronized
-    fun state(dev: String?): JSONObject = JSONObject().put("on", on).put("online", online).put("vapid", if (vapid.isEmpty()) "" else WebPush.publicOf(vapid))
+    fun state(dev: String?): JSONObject = JSONObject().put("on", on).put("online", online).put("setup", true).put("vapid", if (vapid.isEmpty()) "" else WebPush.publicOf(vapid))
         .put("devs", JSONArray(devs.map { JSONObject().put("id", it.id).put("name", it.name).put("at", it.at).put("me", it.id == dev).put("push", it.push != null) }))
 
     private fun name() = WebServer.tvName(app)
@@ -262,7 +265,14 @@ object Remote {
                 }
                 "POST /api/family" -> r.put("b", Family.post(j.optJSONObject("b") ?: JSONObject(), j.optString("k"), x.dev))
                 "BYE " -> forget(x.dev)
-                else -> throw Family.Bad(404, "nofound")
+                else -> {
+                    val call = j.optString("m") + " " + j.optString("p")
+                    if (!WebServer.remotable(call)) throw Family.Bad(404, "nofound")
+                    if (!Family.knows(j.optString("k"))) throw Family.Bad(403, "family")
+                    // có việc phải chờ mạng (đồng bộ) hoặc ghi tệp: làm ở luồng riêng, lần lượt, để kênh vẫn nhận tin khác
+                    work.execute { reply(w, sid, s, x, r) { setup(x, j, blob, r) } }
+                    return
+                }
             }
             r.put("s", 200)
         } catch (e: Family.Bad) {
@@ -271,7 +281,43 @@ object Remote {
             Log.w("tDesKit", "remote", e)
             r.put("s", 500).put("b", JSONObject().put("error", "error"))
         }
-        synchronized(this) { if (sessions[s] === x) w.binary(sid + x.link.seal(Link.pack(r, extra))) }
+        reply(w, sid, s, x, r) { extra }
+    }
+
+    private fun reply(w: Ws, sid: ByteArray, s: String, x: Session, r: JSONObject, f: () -> ByteArray) {
+        val b = runCatching(f).getOrElse {
+            Log.w("tDesKit", "remote", it)
+            r.put("s", 500).put("b", JSONObject().put("error", "error"))
+            ByteArray(0)
+        }
+        // mất kết nối trong lúc làm: điện thoại tự nối lại và hỏi lại
+        runCatching { synchronized(this) { if (sessions[s] === x) w.binary(sid + x.link.seal(Link.pack(r, b))) } }
+    }
+
+    /** Tùy chỉnh TV. Tệp lớn gửi từng khúc: q.o = vị trí, q.n = cỡ cả tệp; đủ rồi mới làm. */
+    private fun setup(x: Session, j: JSONObject, blob: ByteArray, r: JSONObject): ByteArray {
+        val m = j.optString("m")
+        val p = j.optString("p")
+        val o = j.optJSONObject("q") ?: JSONObject()
+        val q = o.keys().asSequence().associateWith { o.optString(it) }
+        fun done(t: Triple<Int, JSONObject?, ByteArray>): ByteArray { r.put("s", t.first); t.second?.let { r.put("b", it) }; return t.third }
+        val n = q["n"]?.toLongOrNull()
+        if (m != "PUT" || n == null) {
+            val b = j.optJSONObject("b")?.toString()?.toByteArray() ?: blob
+            return done(WebServer.remote(m, p, q, b.inputStream(), b.size.toLong()))
+        }
+        val at = q["o"]?.toLongOrNull() ?: -1
+        val f = File(app.cacheDir, "remote-" + Crypt.sha256(x.dev.toByteArray()).copyOf(8).let(Crypt::hex) + ".tmp")
+        val bad = when {
+            n !in 1..MAX_FILE || at + blob.size > n -> 413 to "too large"
+            app.cacheDir.usableSpace < n * 2 + Store.MIN_FREE -> 507 to "disk"
+            blob.isEmpty() || at < 0 || at > 0 && f.length() != at -> 409 to "part"
+            else -> null
+        }
+        if (bad != null) { f.delete(); return done(Triple(bad.first, JSONObject().put("error", bad.second), ByteArray(0))) }
+        java.io.FileOutputStream(f, at > 0).use { it.write(blob) }
+        if (at + blob.size < n) return done(Triple(200, JSONObject().put("ok", true), ByteArray(0)))
+        return try { f.inputStream().use { done(WebServer.remote(m, p, q - "o" - "n", it, n)) } } finally { f.delete() }
     }
 
     /** Mã QR chỉ để làm quen: đổi ngay sang khoá riêng của điện thoại, mã cũ hết dùng được. */

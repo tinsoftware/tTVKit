@@ -415,6 +415,53 @@ object WebServer {
         }
     }
 
+    // ── từ xa ──
+
+    /** Phần tùy chỉnh gọi được từ xa ([Remote], qua kênh đã mã hóa). Không có: đăng nhập, cài app từ tệp, trình chiếu, chép cả hồ sơ. */
+    private val REMOTE = setOf("GET /api/state", "GET /api/live", "GET /api/live/items", "GET /api/live/photo", "POST /api/live", "POST /api/menu", "PUT /api/config",
+        "PUT /api/logo", "DELETE /api/logo", "GET /api/logo", "PUT /api/media", "DELETE /api/media", "GET /api/media", "POST /api/occasion", "PUT /api/music", "DELETE /api/music",
+        "POST /api/sync", "POST /api/preview", "GET /api/app", "POST /api/update")
+
+    fun remotable(call: String) = call in REMOTE
+
+    /** Làm một việc trong [REMOTE] như thể gọi trong nhà; trả mã, JSON (hoặc ảnh thu nhỏ). */
+    fun remote(method: String, path: String, query: Map<String, String>, body: InputStream, len: Long): Triple<Int, JSONObject?, ByteArray> {
+        val none = ByteArray(0)
+        try {
+            if (!remotable("$method $path")) throw Http(404, "not found")
+            if (method == "GET") when (path) {
+                "/api/logo" -> return Triple(200, null, thumb(Store.logo, true))
+                "/api/media" -> return Triple(200, null, thumb(File(Store.media, Store.safeName(query["name"] ?: "")?.takeIf { Store.kind(it) == "image" } ?: throw Http(404, "name")), false))
+                "/api/live/photo" -> return Triple(200, null, thumb(Live.photo(query["id"]?.toIntOrNull() ?: 0), false))
+            }
+            val out = java.io.ByteArrayOutputStream()
+            route(Req(method, path, query, mapOf("x-token" to token), Limited(body, len), len), InetAddress.getLoopbackAddress(), out)
+            val s = out.toString("UTF-8")
+            return Triple(200, JSONObject(s.substringAfter("\r\n\r\n")), none)
+        } catch (e: Http) {
+            return Triple(e.code, JSONObject().put("error", e.message), none)
+        } catch (e: OutOfMemoryError) {
+            return Triple(507, JSONObject().put("error", "memory"), none)
+        } catch (e: Exception) {
+            Log.w("tTVKit", "remote", e)
+            return Triple(400, JSONObject().put("error", e.message ?: "$e"), none)
+        }
+    }
+
+    /** Ảnh nhỏ để xem trên điện thoại qua Internet. */
+    private fun thumb(f: File, png: Boolean): ByteArray {
+        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(f.path, o)
+        if (o.outWidth <= 0) throw Http(404, "not found")
+        var s = 1
+        while (maxOf(o.outWidth, o.outHeight) / s > 900) s *= 2
+        val b = BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = s }) ?: throw Http(404, "not found")
+        return java.io.ByteArrayOutputStream().also {
+            b.compress(if (png) android.graphics.Bitmap.CompressFormat.PNG else android.graphics.Bitmap.CompressFormat.JPEG, 80, it)
+            b.recycle()
+        }.toByteArray().also { if (it.size > 900_000) throw Http(413, "too large") }
+    }
+
     private inline fun <T> family(f: () -> T): T = try { f() } catch (e: Family.Bad) { throw Http(e.code, e.message ?: "") }
 
     private fun preview(ctx: Context) = ctx.startActivity(Intent(ctx, PreviewActivity::class.java)
