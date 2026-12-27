@@ -41,6 +41,7 @@ class FamilyService : Service() {
     private lateinit var power: PowerManager
     private var lastTick = 0L
     private var lastSave = 0L
+    private var updAt = 0L
     private var dreaming = false
     private var lockShown = ""
     private var lockAt = 0L
@@ -90,12 +91,13 @@ class FamilyService : Service() {
     }
 
     override fun onStartCommand(i: Intent?, flags: Int, id: Int): Int {
-        if (!Family.msgOn && !Family.timeOn) stopSelf()
+        if (!Family.active) stopSelf() else Remote.start()
         return START_STICKY
     }
 
     override fun onDestroy() {
         live = null
+        Remote.stop()
         main.removeCallbacksAndMessages(null)
         back.quitSafely()
         unregisterReceiver(screen)
@@ -122,6 +124,7 @@ class FamilyService : Service() {
             if (now - lastSave > 15_000) { lastSave = now; Family.save() }
         } else { Family.watching = false; Family.nowApp = "" }
         sync()
+        if (now - updAt > 60_000) { updAt = now; Updater.tick(this) }
         main.postDelayed(::tick, 1000)
     }
 
@@ -200,7 +203,7 @@ class FamilyService : Service() {
 
     /** Cho màn hình khớp với trạng thái hiện tại. */
     fun sync() {
-        if (!Family.msgOn && !Family.timeOn) { stopSelf(); return }
+        if (!Family.active) { stopSelf(); return }
         syncLock()
         syncGuard()
         syncMsg()

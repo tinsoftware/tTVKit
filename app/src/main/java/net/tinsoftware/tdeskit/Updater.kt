@@ -8,6 +8,7 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import org.json.JSONObject
@@ -20,7 +21,8 @@ import java.util.concurrent.Executors
 
 /**
  * Cập nhật app trên TV, ba đường cùng dùng một bước cài:
- *  1. tự động: mỗi ngày hỏi bản mới, tải sẵn; TV cho cài không cần hỏi thì cài rồi tự mở lại, không thì chờ người dùng bấm ở bảng chọn;
+ *  1. tự động: khi app mở hoặc chạy nền, 4 giờ hỏi bản mới một lần, tải sẵn; TV cho cài không cần hỏi thì cài rồi tự mở lại,
+ *     không thì màn hình chính của app hỏi cài;
  *  2. PC gửi tệp APK sang (PUT /api/update);
  *  3. bấm "Kiểm tra cập nhật" trên TV (hoặc PC gọi POST /api/update).
  * Android chỉ nhận bản ký cùng khóa với bản đang chạy, nên không ai thay được app bằng bản lạ.
@@ -60,27 +62,68 @@ object Updater {
     /** TV cho app tự thay bản mới không hỏi, và app tự mở lại được sau đó (cai-dat.bat cấp sẵn hai quyền này). */
     fun silent(ctx: Context) = Build.VERSION.SDK_INT >= 31 && ctx.packageManager.canRequestPackageInstalls() && Settings.canDrawOverlays(ctx)
 
+    /** Còn thiếu gì để tự cài: "" đủ · old TV dưới Android 12 · install · overlay */
+    fun need(ctx: Context) = when {
+        Build.VERSION.SDK_INT < 31 -> "old"
+        !ctx.packageManager.canRequestPackageInstalls() -> "install"
+        !Settings.canDrawOverlays(ctx) -> "overlay"
+        else -> ""
+    }
+
     /** Đang có người dùng: tự cài lúc này thì mất số đang gọi, đồng hồ đang chạy, bài đang hát. */
     private val inUse get() = ShareState.busy || KaraokeActivity.visible || Live.busy
 
-    /** Gọi định kỳ khi app đang mở; tự bỏ qua nếu chưa tới hạn hay đang bận. */
+    private var okAt = 0L       // lần hỏi được gần nhất; chỉ nhớ trong lúc app chạy nên vừa mở app là hỏi ngay
+    private var tryAt = 0L
+    @Volatile private var readyCode = 0
+    @Volatile private var auto = false
+    private val answered = HashSet<Int>()
+
+    /** Hỏi được rồi thì 4 giờ sau hỏi lại; chưa hỏi được (TV vừa bật, chưa có mạng) thì 5 phút sau thử lại. */
+    fun due(now: Long, ok: Long, tried: Long) = (ok == 0L || now - ok >= 4 * 3600_000L) && (tried == 0L || now - tried >= 5 * 60_000L)
+
+    /** Bản mới đã tải xong mà TV này phải có người bấm mới cài: màn hình chính hỏi một lần cho mỗi bản. */
+    fun waiting(ctx: Context): Release? = latest?.takeIf { state == "idle" && it.code == readyCode && it.code !in answered && autoOn(ctx) && !silent(ctx) }
+    fun answer(r: Release) { answered += r.code }
+
+    /** Gọi định kỳ khi app đang mở hoặc đang chạy nền; tự bỏ qua nếu chưa tới hạn hay đang bận. */
     fun tick(ctx: Context) {
         val app = ctx.applicationContext
-        val p = prefs(app)
-        val since = System.currentTimeMillis() - p.getLong("updateTry", 0)
-        if (!autoOn(app) || busy || state == "confirm" || since in 0 until DAY || !WebServer.active || inUse) return
-        p.edit().putLong("updateTry", System.currentTimeMillis()).apply()
+        if (busy || state == "confirm" || !autoOn(app)) return
+        val now = SystemClock.elapsedRealtime()
+        val r = latest
+        // đã tải sẵn: cài ngay khi rảnh, không đợi lượt hỏi sau
+        if (r != null && r.code == readyCode && mayInstall(app, r)) {
+            set("installing")
+            return pool.execute { quiet(app) { install(app, ready(app), r.code) } }
+        }
+        if (!due(now, okAt, tryAt)) return
+        tryAt = now
         pool.execute {
-            try {
-                val r = check() ?: return@execute set("idle")
-                download(app, r)
-                // không chen vào lúc đang chiếu, hát hay có sự kiện; TV phải hỏi thì để người dùng tự bấm trong bảng chọn
-                if (silent(app) && !inUse) install(app, ready(app)) else set("idle")
-            } catch (e: Exception) {
-                Log.i("tDesKit", "update: $e")
-                set("idle")   // việc ngầm: không làm phiền, hôm sau thử lại
+            quiet(app) {
+                val n = check()
+                okAt = SystemClock.elapsedRealtime()
+                if (n != null) {
+                    download(app, n)
+                    readyCode = n.code
+                }
+                set("idle")
             }
         }
+    }
+
+    /** Việc ngầm: lỗi thì không làm phiền, lần sau thử lại. */
+    private fun quiet(ctx: Context, f: () -> Unit) = try { f() } catch (e: Exception) {
+        Log.i("tDesKit", "update: $e")
+        okAt = 0
+        set("idle")
+    }
+
+    /** Không chen vào lúc đang chiếu, hát, có sự kiện hay đang khóa TV; mỗi bản chỉ tự cài một lần mỗi ngày, hỏng thì thôi. */
+    private fun mayInstall(ctx: Context, r: Release): Boolean {
+        if (!silent(ctx) || inUse || Family.timeOn && Family.clock.reason(System.currentTimeMillis()).isNotEmpty()) return false
+        val p = prefs(ctx)
+        return p.getInt("updateCode", 0) != r.code || System.currentTimeMillis() - p.getLong("updateAt", 0) !in 0 until DAY
     }
 
     /** Người dùng (hoặc PC) yêu cầu: hỏi bản mới, tải về, cài. */
@@ -213,8 +256,11 @@ object Updater {
         if (me != null && !his.isNullOrEmpty() && me.toSet() != his.toSet()) throw Fail("key")
     }
 
-    private fun install(ctx: Context, f: File) {
+    /** [autoCode] khác 0: app tự cài, không phải người dùng bấm. */
+    private fun install(ctx: Context, f: File, autoCode: Int = 0) {
         set("installing")
+        auto = autoCode != 0
+        if (auto) prefs(ctx).edit().putInt("updateCode", autoCode).putLong("updateAt", System.currentTimeMillis()).commit()
         // mở lại đúng màn hình đang chiếu sau khi thay bản
         prefs(ctx).edit().putBoolean("reopen", WebServer.active).commit()
         val pi = ctx.packageManager.packageInstaller
@@ -234,6 +280,9 @@ object Updater {
             s.commit(PendingIntent.getBroadcast(ctx, id, i, flags).intentSender)
         }
     }
+
+    /** TV vẫn đòi hỏi dù đã đủ quyền: chỉ hiện hộp hỏi khi app đang mở, không nhảy ra giữa lúc xem phim. */
+    fun mayAsk() = !auto || WebServer.active
 
     fun message(code: String) = when (code) {
         "latest" -> R.string.up_latest
@@ -280,6 +329,7 @@ class UpdateReceiver : BroadcastReceiver() {
         when (val st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 @Suppress("DEPRECATION") val ask = i.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+                if (!Updater.mayAsk()) return Updater.set("idle")
                 Updater.set("confirm")
                 if (runCatching { ctx.startActivity(ask!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isFailure) Updater.set("error", "install")
             }

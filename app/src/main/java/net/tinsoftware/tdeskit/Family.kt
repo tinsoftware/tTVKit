@@ -66,8 +66,12 @@ object Family {
                     it.optString("after"), it.optLong("at"), it.optString("state").let { s -> if (s == "show") "wait" else s })
             }
         }
+        Remote.init(app, dir)
         start()
     }
+
+    /** Cần chạy nền. */
+    val active get() = msgOn || timeOn || Remote.on
 
     private fun prefs() = ShareActivity.prefs(app)
     private fun read(n: String) = runCatching { JSONObject(File(dir, n).readText()) }.getOrNull()
@@ -78,7 +82,7 @@ object Family {
     }.onFailure { Log.w("tDesKit", "family: $it") }
 
     fun start() {
-        if (!msgOn && !timeOn) return
+        if (!active) return
         val i = Intent(app, FamilyService::class.java)
         runCatching { if (Build.VERSION.SDK_INT >= 26) app.startForegroundService(i) else app.startService(i) }.onFailure { Log.w("tDesKit", "family: $it") }
     }
@@ -87,6 +91,7 @@ object Family {
     private fun changed() {
         main.post { FamilyService.live?.sync() }
         Store.status()
+        Remote.changed()
     }
 
     // ── quyền ──
@@ -182,6 +187,7 @@ object Family {
     fun off() {
         setTime(false)
         setMsg(false)
+        if (Remote.on) Remote.set(false)
         runCatching { if (admin()) dpm()?.removeActiveAdmin(adminName) }
         Store.status()
     }
@@ -213,7 +219,7 @@ object Family {
     fun tick(now: Long, dt: Long): List<String> = clock.tick(now, dt, watching)
 
     @Synchronized
-    fun askFor(text: String, min: Int) = clock.askFor(System.currentTimeMillis(), text, min).also { save(); changed() }
+    fun askFor(text: String, min: Int) = clock.askFor(System.currentTimeMillis(), text, min).also { save(); changed(); if (it) Remote.asked(text, min) }
 
     /** Bố mẹ chọn trên TV hoặc từ xa, sau khi đã qua mã. */
     @Synchronized
@@ -273,7 +279,7 @@ object Family {
     @Synchronized
     fun mark(id: Int, state: String) {
         val m = msgs.find { it.id == id } ?: return
-        if (m.state == "wait" || m.state == "show") { m.state = state; saveMsgs(); Store.status() }
+        if (m.state == "wait" || m.state == "show") { m.state = state; saveMsgs(); Store.status(); Remote.changed() }
     }
 
     @Synchronized
@@ -295,10 +301,40 @@ object Family {
     private fun json(m: Msg) = JSONObject().put("id", m.id).put("from", m.from).put("text", m.text).put("photo", m.photo).put("sec", m.sec)
         .put("important", m.important).put("after", m.after).put("at", m.at).put("state", m.state)
 
+    // ── lệnh từ PC, điện thoại: trong nhà (WebServer) và từ xa (Remote) ──
+
+    fun message(q: (String) -> String, body: ByteArray, key: String?, dev: String? = null): JSONObject {
+        add(q("from"), q("text"), q("sec").toIntOrNull() ?: 30, q("important") == "1", q("after")) { f -> body.isNotEmpty() && runCatching { WebServer.picture(body, f) }.getOrElse { e -> throw if (e is WebServer.Http) Bad(e.code, e.message ?: "") else e } }
+        return state(key, dev)
+    }
+
+    /** [dev] khác null: điện thoại đang nói từ xa. */
+    fun post(j: JSONObject, head: String?, dev: String? = null): JSONObject {
+        var key = head
+        val extra = JSONObject()
+        when (val op = j.optString("op")) {
+            "login" -> { key = login(j.optString("pin")); extra.put("key", key) }
+            "msg" -> setMsg(j.optBoolean("on"))
+            "close", "del", "clear" -> msgOp(op, j.optInt("id"))
+            else -> {
+                if (!knows(key)) throw Bad(403, "family")
+                when (op) {
+                    // bật từ xa chỉ làm được ở trong nhà
+                    "remote" -> { if (dev != null) throw Bad(403, "remote"); Remote.set(j.optBoolean("on")); if (active) start(); changed() }
+                    "invite" -> extra.put("link", Remote.invite())
+                    "devDel" -> Remote.forget(j.optString("id"))
+                    "push" -> Remote.setPush(dev ?: throw Bad(403, "dev"), j)
+                    else -> act(j).optString("key").let { if (it.isNotEmpty()) { key = it; extra.put("key", it) } }
+                }
+            }
+        }
+        return state(key, dev).apply { extra.keys().forEach { put(it, extra.get(it)) } }
+    }
+
     // ── trạng thái cho PC, điện thoại ──
 
     @Synchronized
-    fun state(key: String?): JSONObject {
+    fun state(key: String?, dev: String? = null): JSONObject {
         val now = System.currentTimeMillis()
         val ok = knows(key)
         val j = JSONObject().put("msgOn", msgOn).put("timeOn", timeOn).put("pinSet", pinSet).put("ok", ok)
@@ -311,6 +347,7 @@ object Family {
             .put("left", if (left == Long.MAX_VALUE) -1 else left / 1000).put("reason", if (timeOn) clock.reason(now) else "").put("locked", lockReason(now).isNotEmpty())
             .put("parent", if (clock.parent(now)) (clock.parentUntil - now) / 1000 else 0).put("app", nowApp).put("watching", watching)
             .put("apps", JSONArray(Apps.list(app).filter { !it.pkg.endsWith(".settings") }.map { JSONObject().put("pkg", it.pkg).put("label", it.label) }))
+        j.put("remote", Remote.state(dev))
         clock.ask?.let { j.put("ask", JSONObject().put("text", it.text).put("min", it.min).put("at", it.at).put("state", it.state)) }
         return j
     }

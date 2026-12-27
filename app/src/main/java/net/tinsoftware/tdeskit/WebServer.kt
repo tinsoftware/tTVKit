@@ -141,7 +141,7 @@ object WebServer {
         }
     }
 
-    private class Http(val code: Int, msg: String) : Exception(msg)
+    class Http(val code: Int, msg: String) : Exception(msg)
 
     /** Chỉ đọc đúng Content-Length byte. */
     private class Limited(private val i: InputStream, private var left: Long) : InputStream() {
@@ -280,29 +280,9 @@ object WebServer {
             "GET /api/family/photo" -> file(out, Family.photo(r.query["id"]?.toIntOrNull() ?: 0), "image/jpeg")
             "POST /api/family/msg" -> {
                 if (r.len > 12_000_000) throw Http(413, "too large")
-                family {
-                    val b = if (r.len > 0) r.body.readBytes() else null
-                    Family.add(r.query["from"] ?: "", r.query["text"] ?: "", r.query["sec"]?.toIntOrNull() ?: 30, r.query["important"] == "1", r.query["after"] ?: "") { f -> b != null && picture(b, f) }
-                }
-                send(out, 200, Family.state(r.head["x-family"]))
+                send(out, 200, family { Family.message({ r.query[it] ?: "" }, if (r.len > 0) r.body.readBytes() else ByteArray(0), r.head["x-family"]) })
             }
-            "POST /api/family" -> {
-                val j = r.json()
-                val op = j.optString("op")
-                var key = r.head["x-family"]
-                val extra = family {
-                    when (op) {
-                        "login" -> JSONObject().put("key", Family.login(j.optString("pin")).also { key = it })
-                        "msg" -> { Family.setMsg(j.optBoolean("on")); null }
-                        "close", "del", "clear" -> { Family.msgOp(op, j.optInt("id")); null }
-                        else -> {
-                            if (!Family.knows(key)) throw Http(403, "family")
-                            Family.act(j).also { a -> a.optString("key").let { if (it.isNotEmpty()) key = it } }
-                        }
-                    }
-                }
-                send(out, 200, Family.state(key).apply { extra?.optString("key")?.let { if (it.isNotEmpty()) put("key", it) } })
-            }
+            "POST /api/family" -> send(out, 200, family { Family.post(r.json(), r.head["x-family"]) })
             "GET /api/live" -> send(out, 200, Live.state())
             "GET /api/live/items" -> send(out, 200, synchronized(Live) { JSONObject().put("items", JSONArray(Live.items)).put("itemsRev", Live.itemsRev) })
             "GET /api/live/photo" -> file(out, Live.photo(r.query["id"]?.toIntOrNull() ?: 0), "image/jpeg")
@@ -469,7 +449,7 @@ object WebServer {
     }
 
     /** Vẽ lại ảnh khách gửi thành JPEG mới: bỏ mọi thứ không phải điểm ảnh (vị trí chụp, dữ liệu lạ). */
-    private fun picture(b: ByteArray, to: File): Boolean {
+    fun picture(b: ByteArray, to: File): Boolean {
         if (Store.usable() < Store.MIN_FREE) throw Http(507, "disk")
         val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(b, 0, b.size, o)
@@ -483,7 +463,7 @@ object WebServer {
     }
 
     /** Tên người dùng đặt cho TV, để tDesKit liệt kê các TV đã ghép. */
-    private fun tvName(ctx: Context) = (runCatching { android.provider.Settings.Global.getString(ctx.contentResolver, "device_name") }.getOrNull()
+    fun tvName(ctx: Context) = (runCatching { android.provider.Settings.Global.getString(ctx.contentResolver, "device_name") }.getOrNull()
         ?: listOf(android.os.Build.MANUFACTURER, android.os.Build.MODEL).joinToString(" ")).trim().take(60)
 
     private fun upload(r: Req, to: File, check: (File) -> Unit) {

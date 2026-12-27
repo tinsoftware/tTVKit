@@ -103,7 +103,12 @@ class WakeService : Service() {
         val n = b.setSmallIcon(R.drawable.icon).setContentTitle(getString(R.string.auto_title)).build()
         if (Build.VERSION.SDK_INT >= 34) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE) else startForeground(1, n)
         registerReceiver(screen, IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) })
+        update.post(::fresh)
     }
+
+    /** Chạy nền thì cũng hỏi bản mới (Updater tự biết đã tới hạn chưa). */
+    private val update = Handler(Looper.getMainLooper())
+    private fun fresh() { Updater.tick(this); update.postDelayed(::fresh, 60_000) }
 
     override fun onStartCommand(i: Intent?, flags: Int, id: Int): Int {
         if (!AutoShow.on(this)) stopSelf()
@@ -118,6 +123,7 @@ class WakeService : Service() {
 
     override fun onDestroy() {
         main.removeCallbacksAndMessages(null)
+        update.removeCallbacksAndMessages(null)
         unregisterReceiver(screen)
         super.onDestroy()
     }

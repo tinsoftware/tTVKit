@@ -383,7 +383,38 @@ class MainActivity : ServedActivity() {
     private fun watch() {
         if (WebServer.url() != shown) render()
         Updater.tick(this)
+        askUpdate()
         main.postDelayed(::watch, 2000)
+    }
+
+    private fun askUpdate() {
+        if (!hasWindowFocus()) return
+        val r = Updater.waiting(this) ?: return
+        Updater.answer(r)
+        android.app.AlertDialog.Builder(this).setTitle(getString(R.string.up_ready, r.version)).setMessage(R.string.up_ready_hint)
+            .setPositiveButton(R.string.up_do) { _, _ -> Updater.now(this) }.setNegativeButton(R.string.up_later, null).show()
+    }
+
+    /** Tự cài không hỏi cần Android 12 và hai quyền; thiếu gì thì mở đúng trang đó. */
+    private fun autoUpdate() {
+        val on = Updater.autoOn(this)
+        if (on && Updater.need(this).isEmpty()) { Updater.setAuto(this, false); return render() }
+        Updater.setAuto(this, true)
+        render()
+        val need = Updater.need(this)
+        if (need.isEmpty()) return
+        val b = android.app.AlertDialog.Builder(this).setTitle(R.string.up_auto)
+            .setNeutralButton(R.string.auto_turn_off) { _, _ -> Updater.setAuto(this, false); render() }
+        when (need) {
+            "old" -> b.setMessage(R.string.up_need_old).setPositiveButton(R.string.auto_keep, null)
+            "install" -> b.setMessage(R.string.up_need_install).setPositiveButton(R.string.auto_grant) { _, _ ->
+                val ok = listOf(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")), Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES), Intent(Settings.ACTION_SECURITY_SETTINGS))
+                    .any { runCatching { startActivity(it) }.isSuccess }
+                if (!ok) Toast.makeText(this, R.string.up_need_page, Toast.LENGTH_LONG).show()
+            }
+            else -> b.setMessage(R.string.up_need_over).setPositiveButton(R.string.auto_grant) { _, _ -> askOverlay() }
+        }
+        b.show()
     }
 
     override fun render() {
@@ -461,7 +492,7 @@ class MainActivity : ServedActivity() {
                 b.show()
             }
         }
-        val fam = Family.msgOn || Family.timeOn
+        val fam = Family.active
         add(R.drawable.ic_users, R.string.fam_title, if (!fam) 0 else if (Family.overlay()) 1 else 2) { startActivity(Intent(this, FamilyActivity::class.java)) }
         group(0xFFC4B5FD) // màn hình chính
         add(R.drawable.ic_house, R.string.open_home) { startActivity(Intent(this, HomeActivity::class.java)) }
@@ -472,7 +503,8 @@ class MainActivity : ServedActivity() {
         }
         group(0xFF4ADE80) // cập nhật
         add(R.drawable.ic_refresh_cw, updateLabel()) { if (!Updater.busy) Updater.now(this) }
-        add(R.drawable.ic_cloud_download, R.string.up_auto, if (Updater.autoOn(this)) 1 else 0) { Updater.setAuto(this, !Updater.autoOn(this)); render() }
+        add(R.drawable.ic_cloud_download, when (if (Updater.autoOn(this)) Updater.need(this) else "") { "" -> R.string.up_auto; "old" -> R.string.up_auto_old; else -> R.string.up_auto_need },
+            if (!Updater.autoOn(this)) 0 else if (Updater.need(this) in listOf("", "old")) 1 else 2) { autoUpdate() }
         if (WebServer.paired(this)) {
             group(0xFFF87171) // gỡ bỏ
             add(R.drawable.ic_unplug, R.string.forget) {

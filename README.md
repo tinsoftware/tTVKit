@@ -33,6 +33,7 @@ Một APK, không cần tài khoản, không cần máy chủ, không quảng c�
   *nhắn lên TV* – câu có sẵn, chữ hoặc ảnh chiếu kín màn hình, đè lên app đang xem; báo lại *đã hiện / đã đọc*; xong thì xem tiếp, dừng phim hoặc tắt màn hình ·
   *giờ xem TV* – hạn mức ngày thường / cuối tuần, giờ ngủ, nhắc nghỉ mắt, báo trước 10 và 2 phút, màn khóa mở bằng mã 4 số của bố mẹ, con xin thêm giờ hoặc nhận việc nhà để bố mẹ duyệt, app không tính giờ, hỏi mã khi vào Cài đặt TV. Chưa đặt mã thì chỉ nhắc, không khóa.
   Cần quyền *Hiện trên ứng dụng khác*; nên có *Truy cập dữ liệu sử dụng* (biết app đang mở) và *quản trị thiết bị* (chỉ để tắt màn hình; có quyền này thì TV không cho gỡ app, tắt Gia đình để trả lại). Không chặn được khôi phục cài đặt gốc, và chuyển HDMI thì tùy TV.
+  *Dùng từ xa qua 4G* (tắt sẵn): ghép điện thoại bằng mã QR dùng một lần, rồi nhắn, khóa, cho xem thêm từ bất cứ đâu ở `tdeskit.tinsoftware.net/tv`; bật được thông báo khi con xin thêm giờ.
 - **Mở nhanh app:** đang xem màn hình thì bấm **mũi tên xuống** để hiện các app cài trên TV (YouTube, Apple TV…).
 - **Tùy chỉnh bằng điện thoại / máy tính:** mở tDesKit trên TV, quét mã QR. Đang xem thử thì sửa gì TV đổi theo ngay.
 - **Màn hình chính:** logo + lưới app chọn sẵn (thử nghiệm).
@@ -53,8 +54,9 @@ màn hình chờ cũ và có nút khôi phục. **Bấm khôi phục trước kh
 
 ## Cập nhật
 
-1. **Tự động:** khi app đang mở, mỗi ngày TV hỏi bản mới một lần và tải về. TV Android 12+ đã cài bằng `cai-dat.bat` thì tự cài rồi tự
-   mở lại, không cần bấm gì. TV khác: bảng chọn hiện *Cập nhật lên bản …*, bấm một lần rồi xác nhận. Tắt được trong bảng chọn.
+1. **Tự động:** khi app đang mở (hoặc chạy nền vì *Gia đình*, *Tự mở cùng TV* đang bật), 4 giờ TV hỏi bản mới một lần và tải về; chưa có mạng thì 5 phút
+   sau thử lại. TV Android 12+ đủ hai quyền *cài ứng dụng* và *hiện trên app khác* thì tự cài rồi tự mở lại, không cần bấm gì – thiếu quyền thì nút trong
+   bảng chọn báo và mở đúng trang. TV Android 11 trở xuống luôn phải hỏi: mở app thì hiện bảng *Đã tải về bản …*, bấm *Cài ngay*. Tắt được trong bảng chọn.
 2. **Từ PC:** tDesKit › tTVKit › *Cập nhật app TV*. PC tải bản mới nhất (hoặc bạn chọn tệp APK) rồi gửi sang TV đã ghép – TV không cần Internet.
 3. **Bấm trên TV:** *Kiểm tra cập nhật*.
 
@@ -66,11 +68,13 @@ cho chính app) và hiện trên app khác (Android đòi quyền này mới cho
 - Trang tùy chỉnh và lệnh từ PC chỉ chạy khi app đang mở trên TV (bật **Gia đình** thì chạy nền để nhận tin và lệnh), chỉ nhận máy cùng mạng, cần mã PIN hiện trên TV;
   sai 5 lần thì đổi mã. Nhập đúng thì máy đó được cấp khóa ghép, lần sau không cần PIN; hủy bằng *Quên máy tính, điện thoại đã ghép*. Kết nối là http trong mạng nội bộ – không chỉnh qua Wi-Fi công cộng.
 - Giờ xem TV có mã 4 số riêng của bố mẹ: lưu dạng băm có muối, sai 5 lần thì khóa 5 phút, đổi mã thì thiết bị khác phải nhập lại. Quên mã: tDesKit trên PC xóa qua ADB (TV phải đang bật Gỡ lỗi). Tin nhắn, ảnh, số phút đã xem chỉ nằm trên TV.
+- Dùng từ xa: TV tự nối ra máy chủ chuyển tiếp của tinsoftware, không mở cổng nào. Nội dung mã hóa đầu cuối bằng AES-256-GCM, mỗi điện thoại một khóa riêng; khóa trong mã QR nằm sau dấu `#` nên không gửi lên máy chủ, dùng một lần trong 10 phút.
+  Từ xa chỉ tới được phần Gia đình, không tới phần tùy chỉnh; giờ xem vẫn đòi mã của bố mẹ. Bỏ từng máy được trên TV.
 - Trang cho khách (`/g`) không cần PIN nhưng chỉ mở khi bạn bật *Nhận lời chúc* và đúng mã trong QR (đổi mã được). Khách chỉ gửi được chữ (tối đa 200) và ảnh, có giới hạn số lần; ảnh được vẽ lại trên TV nên không giữ vị trí chụp. Lời chúc chờ duyệt trước khi hiện, trừ khi bạn cho hiện ngay. Danh sách trúng, lời chúc, ảnh nằm trên TV, không theo hồ sơ xuất ra.
 - Trình chiếu: hình đi trong kênh mã hóa đầu cuối của tDesKit (X25519, ChaCha20-Poly1305), TV chỉ xem. Mã tham gia PC gửi sang được mã hóa
   bằng khóa của TV, và TV kiểm mã xác minh của PC trước khi xem.
 - Hồ sơ .zip chứa cả mật khẩu Wi-Fi khách: đừng đặt ở địa chỉ công khai nếu không muốn lộ.
-- Dữ liệu gửi ra ngoài: tọa độ (làm tròn 2 số lẻ) tới api.met.no nếu bật thời tiết; cdn.jsdelivr.net (dự phòng: currency-api.pages.dev) nếu bật widget tỷ giá; địa chỉ đồng bộ nếu bạn đặt; github.com để hỏi bản mới (tắt được); youtube.com nếu bạn chọn phát video YouTube. Ngoài ra không có gì.
+- Dữ liệu gửi ra ngoài: tọa độ (làm tròn 2 số lẻ) tới api.met.no nếu bật thời tiết; cdn.jsdelivr.net (dự phòng: currency-api.pages.dev) nếu bật widget tỷ giá; địa chỉ đồng bộ nếu bạn đặt; github.com để hỏi bản mới (tắt được); youtube.com nếu bạn chọn phát video YouTube; tdeskit.tinsoftware.net nếu bật dùng từ xa (gói đã mã hóa, không lưu); dịch vụ thông báo của trình duyệt (Google, Apple, Mozilla, Microsoft) nếu điện thoại bật thông báo (nội dung đã mã hóa). Ngoài ra không có gì.
 
 ## Phát triển
 
@@ -84,7 +88,7 @@ cho chính app) và hiện trên app khác (Android đòi quyền này mới cho
 - `Config.kt` cấu hình (mọi giá trị vào đều được chỉnh về hợp lệ) · `Store.kt` tệp + hồ sơ · `SaverView.kt`, `BackgroundView.kt` hình ảnh ·
   `Occasion.kt` mẫu dịp lễ, `EffectView.kt` hiệu ứng, `Music.kt` nhạc nền, `YoutubeView.kt` trình phát YouTube ·
   `Screens.kt` dịch vụ màn hình chờ, các màn hình · `WebServer.kt` + `assets/web.html` trang tùy chỉnh · `Net.kt` thời tiết, tỷ giá, đồng bộ · `Schedule.kt` lịch phát · `Bank.kt` mã ngân hàng ·
-  `Live.kt` trạng thái sự kiện (lưu `files/live`, API `/api/live`), `LiveView.kt` màn hình sự kiện, `Sounds.kt` âm thanh tổng hợp + giọng đọc, `assets/guest.html` trang cho khách · `FamilyRules.kt` luật giờ xem (không phụ thuộc Android, có kiểm thử), `Family.kt` trạng thái + tin nhắn (`files/family`, API `/api/family`), `FamilyService.kt` chạy nền, đếm giờ, hiện đè, `FamilyViews.kt` màn khóa, tin nhắn, cài đặt · `Lunar.kt` âm lịch · `Widgets.kt` widget + bố cục mẫu
+  `Live.kt` trạng thái sự kiện (lưu `files/live`, API `/api/live`), `LiveView.kt` màn hình sự kiện, `Sounds.kt` âm thanh tổng hợp + giọng đọc, `assets/guest.html` trang cho khách · `FamilyRules.kt` luật giờ xem (không phụ thuộc Android, có kiểm thử), `Family.kt` trạng thái + tin nhắn (`files/family`, API `/api/family`), `FamilyService.kt` chạy nền, đếm giờ, hiện đè, `FamilyViews.kt` màn khóa, tin nhắn, cài đặt · `Remote.kt` Gia đình từ xa: WebSocket, kênh mã hóa (khớp `web/public/tv/crypt.js` kho tDesKit), thông báo Web Push; thử với `wrangler dev`: build với `TTVKIT_RELAY_URL` (được phép là http) · `Lunar.kt` âm lịch · `Widgets.kt` widget + bố cục mẫu
   (khớp `tdk_tvwidget.pas`; đổi thì chạy `TV_GOLDEN=write gradle testDebugUnitTest` rồi chép `tv-widgets.txt` sang `tests/` của tDesKit) ·
   `Wire.kt` kênh mã hóa tDK1 (khớp `tdk_proto.pas` của tDesKit – đổi một bên thì đổi cả hai), ghép khung H.264 · `Updater.kt` cập nhật app · `Share.kt` nhận hình, giải mã, tìm PC, nhập mã.
 - Thử với PC thật: `tDesKit-cli --host --present 246810` rồi `TDK_TEST=246810 gradle testDebugUnitTest`.
@@ -92,4 +96,4 @@ cho chính app) và hiện trên app khác (Android đòi quyền này mới cho
 
 ## Chưa có
 
-Âm thanh khi trình chiếu · PC bấm phím / mở app trên TV · Khóa kiosk (cần Device Owner, phải thử trên máy thật) · trang quản trị từ xa · đổi logo khởi động (tùy hãng, không làm chung được).
+Âm thanh khi trình chiếu · PC bấm phím / mở app trên TV · Khóa kiosk (cần Device Owner, phải thử trên máy thật) · đổi logo khởi động (tùy hãng, không làm chung được).

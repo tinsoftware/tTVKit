@@ -98,6 +98,9 @@ class ShareTest {
         val sha = "a".repeat(64)
         val r = Updater.parse("""{"app":"tDesKit-TV","version":"0.3.0","code":300,"assets":[{"name":"x.apk","url":"https://a/x.apk","size":5,"sha256":"$sha"}]}""")
         assertEquals(Updater.Release("0.3.0", 300, "https://a/x.apk", 5, sha), r)
+        val h = 3600_000L   // vừa mở app: hỏi ngay; chưa có mạng: thử lại sau 5 phút; hỏi được rồi: 4 giờ
+        assertTrue(Updater.due(1000, 0, 0) && !Updater.due(60_000, 0, 1000) && Updater.due(302_000, 0, 1000))
+        assertTrue(!Updater.due(3 * h, 1000, 1000) && Updater.due(5 * h, 1000, 1000))
         assertThrows(Exception::class.java) { Updater.parse("""{"version":"1","code":1,"assets":[{"url":"u","size":5,"sha256":"x"}]}""") }
     }
 

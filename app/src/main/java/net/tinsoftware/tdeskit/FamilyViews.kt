@@ -370,6 +370,7 @@ class FamilyActivity : ServedActivity() {
     override fun render() {
         ui = Ui(this)
         w = Words(this, true)
+        paired()
         if (pad != null && Family.pinSet && !inside) return
         if (pad != null && inside) return
         if (Family.pinSet && !inside) { gate(); return }
@@ -453,6 +454,15 @@ class FamilyActivity : ServedActivity() {
                     .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, getString(R.string.fam_admin_why)))
             }.onFailure { tell("adb shell dpm set-active-admin --user 0 $packageName/.FamilyAdmin") }
         }
+        head(R.string.fam_remote)
+        sw(R.string.fam_remote_sw, Remote.on) { Remote.set(!Remote.on); Family.start(); rows() }
+        if (Remote.on) {
+            row(getString(R.string.fam_remote_pair), getString(if (Remote.online) R.string.fam_remote_ok else R.string.fam_remote_wait), if (Remote.online) yes else no) { pairPhone() }
+            for (d in Remote.list()) row(d.name, getString(R.string.fam_remote_used, java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(java.util.Date(d.at))), grey) {
+                android.app.AlertDialog.Builder(this).setTitle(d.name).setMessage(R.string.fam_remote_del)
+                    .setPositiveButton(R.string.fam_remote_drop) { _, _ -> Remote.forget(d.id) }.setNegativeButton(R.string.auto_keep, null).show()
+            }
+        }
         head(R.string.fam_rules)
         row(getString(R.string.fam_pin), getString(if (Family.pinSet) R.string.fam_pin_change else R.string.fam_pin_none), if (Family.pinSet) yes else no) { askPin() }
         if (Family.timeOn) {
@@ -474,7 +484,7 @@ class FamilyActivity : ServedActivity() {
                 act("parent", if (Family.clock.parent(System.currentTimeMillis())) 0 else 120)
             }
         }
-        if (Family.msgOn || Family.timeOn || Family.admin()) row(getString(R.string.fam_off), "", no) { act("off") }
+        if (Family.active || Family.admin()) row(getString(R.string.fam_off), "", no) { act("off") }
         val url = WebServer.url()
         col.put(ui.text(26, ui.body, 0xFFCBD5E1.toInt()).apply {
             text = getString(R.string.fam_more, url ?: "–", WebServer.pin.chunked(3).joinToString(" ")); setLineSpacing(0f, 1.2f)
@@ -489,6 +499,29 @@ class FamilyActivity : ServedActivity() {
         }
         setContentView(scroll)
         views[focus.coerceAtMost(views.size - 1)].requestFocus()
+    }
+
+    private var pairing: android.app.AlertDialog? = null
+    private var pairLink = ""
+
+    private fun pairPhone() {
+        pairLink = runCatching { Remote.invite() }.getOrElse { Toast.makeText(this, R.string.fam_remote_many, Toast.LENGTH_LONG).show(); return }
+        val v = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(ui.px(40), ui.px(24), ui.px(40), 0)
+            addView(ui.qr(pairLink, 430))
+            addView(ui.text(28, ui.body).apply { setText(R.string.fam_remote_how); setLineSpacing(0f, 1.25f) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.px(24) })
+        }
+        pairing = android.app.AlertDialog.Builder(this).setTitle(R.string.fam_remote_pair).setView(v).setNegativeButton(R.string.auto_keep, null).show()
+    }
+
+    /** Điện thoại vừa ghép xong: đóng mã QR. */
+    private fun paired() {
+        if (pairing?.isShowing == true && !Remote.waiting(pairLink)) {
+            pairing?.dismiss()
+            Toast.makeText(this, R.string.fam_remote_done, Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun act(op: String, min: Int = 0) {
