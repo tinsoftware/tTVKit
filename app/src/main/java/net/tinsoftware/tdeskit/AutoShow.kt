@@ -67,8 +67,8 @@ object AutoShow {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, i: Intent) {
         when (i.action) {
-            Intent.ACTION_BOOT_COMPLETED, "android.intent.action.QUICKBOOT_POWERON" -> AutoShow.start(ctx, "boot")
-            Intent.ACTION_MY_PACKAGE_REPLACED -> AutoShow.start(ctx)
+            Intent.ACTION_BOOT_COMPLETED, "android.intent.action.QUICKBOOT_POWERON" -> { AutoShow.start(ctx, "boot"); Family.start() }
+            Intent.ACTION_MY_PACKAGE_REPLACED -> { AutoShow.start(ctx); Family.start() }
         }
     }
 }

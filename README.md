@@ -29,6 +29,10 @@ Một APK, không cần tài khoản, không cần máy chủ, không quảng c�
   *khách gửi* lời chúc và ảnh bằng mã QR, duyệt rồi mới hiện, cũng dùng để khách tự ghi tên vào vòng quay ·
   *gọi số thứ tự* có chuông và giọng đọc của TV (TV không có giọng tiếng Việt thì chỉ có chuông) · *đếm ngược, bấm giờ* · *bảng tỉ số*.
   Mở được ngay trên TV: bảng chọn › **Sự kiện**; phím remote cho gọi số, đếm giờ, tỉ số, duyệt lời chúc có dòng nhắc ở mép dưới. Giữ OK để đặt lại từ đầu (có hỏi lại).
+- **Gia đình** (tắt sẵn; bật trong bảng chọn, trang trên điện thoại hoặc tDesKit trên PC, cùng mạng):
+  *nhắn lên TV* – câu có sẵn, chữ hoặc ảnh chiếu kín màn hình, đè lên app đang xem; báo lại *đã hiện / đã đọc*; xong thì xem tiếp, dừng phim hoặc tắt màn hình ·
+  *giờ xem TV* – hạn mức ngày thường / cuối tuần, giờ ngủ, nhắc nghỉ mắt, báo trước 10 và 2 phút, màn khóa mở bằng mã 4 số của bố mẹ, con xin thêm giờ hoặc nhận việc nhà để bố mẹ duyệt, app không tính giờ, hỏi mã khi vào Cài đặt TV. Chưa đặt mã thì chỉ nhắc, không khóa.
+  Cần quyền *Hiện trên ứng dụng khác*; nên có *Truy cập dữ liệu sử dụng* (biết app đang mở) và *quản trị thiết bị* (chỉ để tắt màn hình; có quyền này thì TV không cho gỡ app, tắt Gia đình để trả lại). Không chặn được khôi phục cài đặt gốc, và chuyển HDMI thì tùy TV.
 - **Mở nhanh app:** đang xem màn hình thì bấm **mũi tên xuống** để hiện các app cài trên TV (YouTube, Apple TV…).
 - **Tùy chỉnh bằng điện thoại / máy tính:** mở tDesKit trên TV, quét mã QR. Đang xem thử thì sửa gì TV đổi theo ngay.
 - **Màn hình chính:** logo + lưới app chọn sẵn (thử nghiệm).
@@ -59,8 +63,9 @@ cho chính app) và hiện trên app khác (Android đòi quyền này mới cho
 
 ## Bảo mật
 
-- Trang tùy chỉnh và lệnh từ PC chỉ chạy khi app đang mở trên TV, chỉ nhận máy cùng mạng, cần mã PIN hiện trên TV;
+- Trang tùy chỉnh và lệnh từ PC chỉ chạy khi app đang mở trên TV (bật **Gia đình** thì chạy nền để nhận tin và lệnh), chỉ nhận máy cùng mạng, cần mã PIN hiện trên TV;
   sai 5 lần thì đổi mã. Nhập đúng thì máy đó được cấp khóa ghép, lần sau không cần PIN; hủy bằng *Quên máy tính, điện thoại đã ghép*. Kết nối là http trong mạng nội bộ – không chỉnh qua Wi-Fi công cộng.
+- Giờ xem TV có mã 4 số riêng của bố mẹ: lưu dạng băm có muối, sai 5 lần thì khóa 5 phút, đổi mã thì thiết bị khác phải nhập lại. Quên mã: tDesKit trên PC xóa qua ADB (TV phải đang bật Gỡ lỗi). Tin nhắn, ảnh, số phút đã xem chỉ nằm trên TV.
 - Trang cho khách (`/g`) không cần PIN nhưng chỉ mở khi bạn bật *Nhận lời chúc* và đúng mã trong QR (đổi mã được). Khách chỉ gửi được chữ (tối đa 200) và ảnh, có giới hạn số lần; ảnh được vẽ lại trên TV nên không giữ vị trí chụp. Lời chúc chờ duyệt trước khi hiện, trừ khi bạn cho hiện ngay. Danh sách trúng, lời chúc, ảnh nằm trên TV, không theo hồ sơ xuất ra.
 - Trình chiếu: hình đi trong kênh mã hóa đầu cuối của tDesKit (X25519, ChaCha20-Poly1305), TV chỉ xem. Mã tham gia PC gửi sang được mã hóa
   bằng khóa của TV, và TV kiểm mã xác minh của PC trước khi xem.
@@ -79,7 +84,7 @@ cho chính app) và hiện trên app khác (Android đòi quyền này mới cho
 - `Config.kt` cấu hình (mọi giá trị vào đều được chỉnh về hợp lệ) · `Store.kt` tệp + hồ sơ · `SaverView.kt`, `BackgroundView.kt` hình ảnh ·
   `Occasion.kt` mẫu dịp lễ, `EffectView.kt` hiệu ứng, `Music.kt` nhạc nền, `YoutubeView.kt` trình phát YouTube ·
   `Screens.kt` dịch vụ màn hình chờ, các màn hình · `WebServer.kt` + `assets/web.html` trang tùy chỉnh · `Net.kt` thời tiết, tỷ giá, đồng bộ · `Schedule.kt` lịch phát · `Bank.kt` mã ngân hàng ·
-  `Live.kt` trạng thái sự kiện (lưu `files/live`, API `/api/live`), `LiveView.kt` màn hình sự kiện, `Sounds.kt` âm thanh tổng hợp + giọng đọc, `assets/guest.html` trang cho khách · `Lunar.kt` âm lịch · `Widgets.kt` widget + bố cục mẫu
+  `Live.kt` trạng thái sự kiện (lưu `files/live`, API `/api/live`), `LiveView.kt` màn hình sự kiện, `Sounds.kt` âm thanh tổng hợp + giọng đọc, `assets/guest.html` trang cho khách · `FamilyRules.kt` luật giờ xem (không phụ thuộc Android, có kiểm thử), `Family.kt` trạng thái + tin nhắn (`files/family`, API `/api/family`), `FamilyService.kt` chạy nền, đếm giờ, hiện đè, `FamilyViews.kt` màn khóa, tin nhắn, cài đặt · `Lunar.kt` âm lịch · `Widgets.kt` widget + bố cục mẫu
   (khớp `tdk_tvwidget.pas`; đổi thì chạy `TV_GOLDEN=write gradle testDebugUnitTest` rồi chép `tv-widgets.txt` sang `tests/` của tDesKit) ·
   `Wire.kt` kênh mã hóa tDK1 (khớp `tdk_proto.pas` của tDesKit – đổi một bên thì đổi cả hai), ghép khung H.264 · `Updater.kt` cập nhật app · `Share.kt` nhận hình, giải mã, tìm PC, nhập mã.
 - Thử với PC thật: `tDesKit-cli --host --present 246810` rồi `TDK_TEST=246810 gradle testDebugUnitTest`.

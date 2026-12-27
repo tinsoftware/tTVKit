@@ -22,7 +22,7 @@ import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 
 /**
- * Trang tùy chỉnh trong mạng nội bộ. Chỉ chạy khi app đang mở trên TV (không chạy ngầm, không chạy lúc hiện màn hình chờ),
+ * Trang tùy chỉnh trong mạng nội bộ. Chỉ chạy khi app đang mở trên TV (không chạy lúc hiện màn hình chờ), hoặc chạy nền khi người dùng bật "Gia đình";
  * chỉ nhận máy cùng mạng, phải có mã PIN đang hiện trên TV; sai 5 lần thì đổi mã.
  */
 object WebServer {
@@ -30,6 +30,7 @@ object WebServer {
     private const val MAX_MEDIA = 1_000_000_000L
     private val rnd = SecureRandom()
     private var users = 0
+    private var front = 0
     private var socket: ServerSocket? = null
     private var app: Context? = null
     private var wrong = 0
@@ -74,7 +75,8 @@ object WebServer {
     private fun newToken() = ByteArray(24).also(rnd::nextBytes).joinToString("") { "%02x".format(it) }
 
     @Synchronized
-    fun acquire(ctx: Context) {
+    fun acquire(ctx: Context, screen: Boolean = true) {
+        if (screen) front++
         app = ctx
         load(ctx)
         if (users++ > 0) return
@@ -91,7 +93,8 @@ object WebServer {
     }
 
     @Synchronized
-    fun release() {
+    fun release(screen: Boolean = true) {
+        if (screen) front--
         if (--users > 0) return
         users = 0
         runCatching { socket?.close() }
@@ -99,7 +102,7 @@ object WebServer {
     }
 
     /** App đang mở trên màn hình. */
-    val active @Synchronized get() = users > 0
+    val active @Synchronized get() = front > 0
 
     private var urlNow: String? = null
     private var urlAt = 0L
@@ -272,6 +275,34 @@ object WebServer {
                 .put("banks", JSONArray(Bank.ALL.map { JSONObject().put("bin", it.first).put("name", it.second) }))
                 .put("free", Store.usable())
                 .put("apps", JSONArray(Apps.list(ctx).map { JSONObject().put("pkg", it.pkg).put("label", it.label) })))
+            // nhắn lên TV: khóa ghép là đủ. Giờ xem TV: thêm khóa của bố mẹ, lấy bằng mã 4 số
+            "GET /api/family" -> send(out, 200, Family.state(r.head["x-family"]))
+            "GET /api/family/photo" -> file(out, Family.photo(r.query["id"]?.toIntOrNull() ?: 0), "image/jpeg")
+            "POST /api/family/msg" -> {
+                if (r.len > 12_000_000) throw Http(413, "too large")
+                family {
+                    val b = if (r.len > 0) r.body.readBytes() else null
+                    Family.add(r.query["from"] ?: "", r.query["text"] ?: "", r.query["sec"]?.toIntOrNull() ?: 30, r.query["important"] == "1", r.query["after"] ?: "") { f -> b != null && picture(b, f) }
+                }
+                send(out, 200, Family.state(r.head["x-family"]))
+            }
+            "POST /api/family" -> {
+                val j = r.json()
+                val op = j.optString("op")
+                var key = r.head["x-family"]
+                val extra = family {
+                    when (op) {
+                        "login" -> JSONObject().put("key", Family.login(j.optString("pin")).also { key = it })
+                        "msg" -> { Family.setMsg(j.optBoolean("on")); null }
+                        "close", "del", "clear" -> { Family.msgOp(op, j.optInt("id")); null }
+                        else -> {
+                            if (!Family.knows(key)) throw Http(403, "family")
+                            Family.act(j).also { a -> a.optString("key").let { if (it.isNotEmpty()) key = it } }
+                        }
+                    }
+                }
+                send(out, 200, Family.state(key).apply { extra?.optString("key")?.let { if (it.isNotEmpty()) put("key", it) } })
+            }
             "GET /api/live" -> send(out, 200, Live.state())
             "GET /api/live/items" -> send(out, 200, JSONObject().put("items", JSONArray(Live.items)))
             "GET /api/live/photo" -> file(out, Live.photo(r.query["id"]?.toIntOrNull() ?: 0), "image/jpeg")
@@ -403,6 +434,8 @@ object WebServer {
             else -> throw Http(404, "not found")
         }
     }
+
+    private inline fun <T> family(f: () -> T): T = try { f() } catch (e: Family.Bad) { throw Http(e.code, e.message ?: "") }
 
     private fun preview(ctx: Context) = ctx.startActivity(Intent(ctx, PreviewActivity::class.java)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))

@@ -452,6 +452,8 @@ class MainActivity : ServedActivity() {
                 b.show()
             }
         }
+        val fam = Family.msgOn || Family.timeOn
+        add(R.drawable.ic_users, R.string.fam_title, if (!fam) 0 else if (Family.overlay()) 1 else 2) { startActivity(Intent(this, FamilyActivity::class.java)) }
         group(0xFFC4B5FD) // màn hình chính
         add(R.drawable.ic_house, R.string.open_home) { startActivity(Intent(this, HomeActivity::class.java)) }
         val home = HomeSetting.enabled(this)
@@ -464,7 +466,13 @@ class MainActivity : ServedActivity() {
         add(R.drawable.ic_cloud_download, R.string.up_auto, if (Updater.autoOn(this)) 1 else 0) { Updater.setAuto(this, !Updater.autoOn(this)); render() }
         if (WebServer.paired(this)) {
             group(0xFFF87171) // gỡ bỏ
-            add(R.drawable.ic_unplug, R.string.forget) { attempt { WebServer.forget(this) } }
+            add(R.drawable.ic_unplug, R.string.forget) {
+                // con không được tự ngắt điện thoại của bố mẹ
+                if (Family.timeOn && Family.pinSet && System.currentTimeMillis() > Family.openTill) {
+                    Toast.makeText(this, R.string.fam_forget, Toast.LENGTH_LONG).show()
+                    startActivity(Intent(this, FamilyActivity::class.java))
+                } else attempt { WebServer.forget(this) }
+            }
         }
         if (!on && !DreamSetting.allowed(this)) {
             left.addView(ui.text(24, ui.body, 0xFFCBD5E1.toInt()).apply {

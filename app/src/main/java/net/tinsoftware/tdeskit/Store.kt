@@ -21,6 +21,22 @@ class App : Application() {
         Live.init(this)
         Updater.clean(this)
         AutoShow.start(this)
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityCreated(a: android.app.Activity, b: android.os.Bundle?) {}
+            override fun onActivityStarted(a: android.app.Activity) { open++ }
+            override fun onActivityResumed(a: android.app.Activity) {}
+            override fun onActivityPaused(a: android.app.Activity) {}
+            override fun onActivityStopped(a: android.app.Activity) { open-- }
+            override fun onActivitySaveInstanceState(a: android.app.Activity, b: android.os.Bundle) {}
+            override fun onActivityDestroyed(a: android.app.Activity) {}
+        })
+        Family.init(this)
+    }
+
+    companion object {
+        private var open = 0
+        /** Một màn hình của app này đang hiện. */
+        val visible get() = open > 0
     }
 }
 

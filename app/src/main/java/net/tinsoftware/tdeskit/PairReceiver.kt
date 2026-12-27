@@ -10,6 +10,8 @@ import android.content.Intent
  */
 class PairReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, i: Intent) {
+        // quên mã của bố mẹ: tDesKit trên PC nhờ lệnh ADB xoá mã
+        if (i.getBooleanExtra("forgetFamily", false)) Family.forgetPin()
         if (isOrderedBroadcast) setResult(1, "tdk:" + WebServer.pair(ctx.applicationContext), null)
     }
 }
