@@ -42,7 +42,9 @@ class FamilyService : Service() {
     private var lastTick = 0L
     private var lastSave = 0L
     private var updAt = 0L
-    private var dreaming = false
+    var dreaming = false
+        private set
+    private var offView: OffView? = null
     private var lockShown = ""
     private var lockAt = 0L
     private var lock: LockView? = null
@@ -60,8 +62,8 @@ class FamilyService : Service() {
             when (i.action) {
                 Intent.ACTION_DREAMING_STARTED -> dreaming = true
                 Intent.ACTION_DREAMING_STOPPED -> dreaming = false
-                Intent.ACTION_SCREEN_OFF -> { Family.save(); dreaming = false }
-                Intent.ACTION_SCREEN_ON -> lockAt = SystemClock.elapsedRealtime()
+                Intent.ACTION_SCREEN_OFF -> { Family.save(); dreaming = false; Power.screenOff(); Family.changed() }
+                Intent.ACTION_SCREEN_ON -> { lockAt = SystemClock.elapsedRealtime(); Power.screenOn(); Family.changed() }
             }
             sync()
         }
@@ -102,7 +104,7 @@ class FamilyService : Service() {
         back.quitSafely()
         unregisterReceiver(screen)
         msg?.let { Family.mark(it.id, "closed") }
-        listOf(lock, guard, msgView, banner).forEach(::drop)
+        listOf(lock, guard, msgView, banner, offView).forEach(::drop)
         audio("")
         Family.save()
         WebServer.release(false)
@@ -207,7 +209,22 @@ class FamilyService : Service() {
         syncLock()
         syncGuard()
         syncMsg()
+        syncOff()
         if (Family.timeOn && !Family.canLock() && Family.clock.reason(System.currentTimeMillis()).isNotEmpty()) over()
+    }
+
+    /** Nhắc một phút trước khi hẹn giờ tắt TV; bấm OK thì xem tiếp. */
+    private fun syncOff() {
+        val at = Power.offAt
+        if (at == 0L) { drop(offView); offView = null; return }
+        val left = at - SystemClock.elapsedRealtime()
+        if (left <= 0) { drop(offView); offView = null; Power.off(); return }
+        if (offView == null && lock == null && Family.overlay()) {
+            if (dreaming) return
+            val v = OffView(this) { Power.keep() }
+            if (show(v, true)) { offView = v; Sounds.play("ding") }
+        }
+        offView?.left(((left + 999) / 1000).toInt())
     }
 
     private fun syncLock() {
@@ -285,10 +302,7 @@ class FamilyService : Service() {
         main.post { sync() }
     }
 
-    @Suppress("DEPRECATION")
-    private fun wake() = runCatching {
-        power.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP or PowerManager.ON_AFTER_RELEASE, "tDesKit:msg").acquire(3000)
-    }
+    private fun wake() = Power.wake()
 
     // ── nhắc nhở ──
 

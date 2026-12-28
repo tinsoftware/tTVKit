@@ -29,6 +29,8 @@ Một APK, không cần tài khoản, không cần máy chủ, không quảng c�
   *khách gửi* lời chúc và ảnh bằng mã QR, duyệt rồi mới hiện, cũng dùng để khách tự ghi tên vào vòng quay ·
   *gọi số thứ tự* có chuông và giọng đọc của TV (TV không có giọng tiếng Việt thì chỉ có chuông) · *đếm ngược, bấm giờ* · *bảng tỉ số*.
   Mở được ngay trên TV: bảng chọn › **Sự kiện**; phím remote cho gọi số, đếm giờ, tỉ số, duyệt lời chúc có dòng nhắc ở mép dưới. Giữ OK để đặt lại từ đầu (có hỏi lại).
+- **Bật, tắt TV** (`Power.kt`): từ điện thoại (trong nhà, từ xa), tắt sau một lúc, hoặc lịch theo thứ. Giờ hẹn giao cho `AlarmManager` nên app không cần đang mở. Tắt cần quyền *quản trị thiết bị*;
+  bật dùng khóa sáng màn hình, TV không nghe thì mở `WakeActivity`. Lần bật gần nhất ghi lại có sáng thật không.
 - **Gia đình** (tắt sẵn; bật trong bảng chọn, trang trên điện thoại hoặc tDesKit trên PC, cùng mạng):
   *nhắn lên TV* – câu có sẵn, chữ hoặc ảnh chiếu kín màn hình, đè lên app đang xem; báo lại *đã hiện / đã đọc*; xong thì xem tiếp, dừng phim hoặc tắt màn hình ·
   *giờ xem TV* – hạn mức ngày thường / cuối tuần, giờ ngủ, nhắc nghỉ mắt, báo trước 10 và 2 phút, màn khóa mở bằng mã 4 số của bố mẹ, con xin thêm giờ hoặc nhận việc nhà để bố mẹ duyệt, app không tính giờ, hỏi mã khi vào Cài đặt TV. Chưa đặt mã thì chỉ nhắc, không khóa.

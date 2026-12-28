@@ -70,11 +70,12 @@ object Family {
             }
         }
         Remote.init(app, dir)
+        Power.init(app)
         start()
     }
 
     /** Cần chạy nền. */
-    val active get() = msgOn || timeOn || Remote.on
+    val active get() = msgOn || timeOn || Remote.on || Power.active
 
     private fun prefs() = ShareActivity.prefs(app)
     private fun read(n: String) = runCatching { JSONObject(File(dir, n).readText()) }.getOrNull()
@@ -91,7 +92,7 @@ object Family {
     }
 
     /** Báo cho dịch vụ và bảng chọn vẽ lại. */
-    private fun changed() {
+    fun changed() {
         main.post { FamilyService.live?.sync() }
         Store.status()
         Remote.changed()
@@ -214,6 +215,8 @@ object Family {
         setTime(false)
         setMsg(false)
         if (Remote.on) Remote.set(false)
+        Power.sleep(0)
+        Power.setPlan(Power.plan.copy(on = false))
         runCatching { if (admin()) dpm()?.removeActiveAdmin(adminName) }
         Store.status()
     }
@@ -263,6 +266,7 @@ object Family {
             "answer" -> clock.answer(now, j.optBoolean("yes"))
             "reset" -> clock.reset()
             "test" -> { if (!pinSet) throw Bad(409, "nopin"); if (!overlay()) throw Bad(409, "overlay"); if (!timeOn) throw Bad(409, "timeoff"); testTill = now + TEST }
+            "screen", "sleep", "plan" -> Power.act(j)
             "off" -> off()
             else -> throw Bad(400, "op")
         }
@@ -373,7 +377,7 @@ object Family {
             .put("left", if (left == Long.MAX_VALUE) -1 else left / 1000).put("reason", if (timeOn) clock.reason(now) else "").put("locked", lockReason(now).isNotEmpty())
             .put("parent", if (clock.parent(now)) (clock.parentUntil - now) / 1000 else 0).put("app", nowApp).put("watching", watching)
             .put("apps", JSONArray(Apps.list(app).filter { !it.pkg.endsWith(".settings") }.map { JSONObject().put("pkg", it.pkg).put("label", it.label) }))
-        j.put("remote", Remote.state(dev))
+        j.put("remote", Remote.state(dev)).put("power", Power.state())
         clock.ask?.let { j.put("ask", JSONObject().put("text", it.text).put("min", it.min).put("at", it.at).put("state", it.state)) }
         return j
     }

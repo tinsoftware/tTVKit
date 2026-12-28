@@ -113,3 +113,24 @@ class FamilyTest {
         assertFalse(c.canAsk())
     }
 }
+
+class PowerTest {
+    private fun at(d: Int, h: Int, n: Int = 0) = Calendar.getInstance().apply { clear(); set(2026, 11, d, h, n) }.timeInMillis   // 28/12/2026 là thứ Hai
+
+    @Test fun nextTime() {
+        val p = PowerPlan(true, true, listOf(PowerRule(true, "06:30", "12345"), PowerRule(false, "22:00", "1234567")))
+        assertEquals(at(28, 6, 30) to true, p.next(at(28, 5))!!.let { it.first to it.second.on })
+        assertEquals(at(28, 22) to false, p.next(at(28, 6, 30))!!.let { it.first to it.second.on })
+        assertEquals(at(26, 22), p.next(at(26, 1))!!.first)                       // thứ Bảy không có giờ bật
+        assertEquals(at(28, 6, 30), p.next(at(27, 22))!!.first)
+        assertEquals(at(35, 6, 30), PowerPlan(true, true, p.list.take(1)).copy(list = listOf(PowerRule(true, "06:30", "1"))).next(at(28, 6, 30))!!.first)   // đúng một tuần sau
+        assertEquals(null, PowerPlan(true).next(at(28, 5)))
+        assertFalse(PowerPlan(true).active)
+    }
+
+    @Test fun planFromJson() {
+        val p = PowerPlan.from(JSONObject("""{"on":true,"list":[{"on":false,"at":"22:00","days":""},{"on":true,"at":"6:30"},{"on":true,"at":"06:30","days":"975a1"},{"on":true,"at":"24:00"},5]}"""))
+        assertEquals(listOf(PowerRule(true, "06:30", "157"), PowerRule(false, "22:00", "1234567")), p.list)
+        assertEquals(p, PowerPlan.from(p.toJson()))
+    }
+}

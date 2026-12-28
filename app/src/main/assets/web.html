@@ -73,6 +73,14 @@ progress{width:100%;margin-top:10px}
       <button class="p" id="faGo" type="button" style="width:100%" data-t="faGo"></button>
       <div id="faList"></div><div class="row"><button class="x" id="faClr" type="button" data-t="faClr"></button></div></div>
   </section>
+  <section id="pw" hidden><h2 data-t="pwT"></h2><p id="pwS" style="font-weight:600;color:var(--ink);margin:0"></p>
+    <p class="hint" id="pwNeed" data-t="needPinH" hidden></p><div id="pwB"><p class="hint err" id="pwAdm" data-t="e_admin" hidden></p>
+      <div class="row"><button class="p" id="pwOn" type="button" data-t="pwOn"></button><button class="x" id="pwOff" type="button" data-t="pwOff"></button></div><p class="hint" data-t="pwOnH"></p>
+      <span class="f" data-t="pwSl"></span><div class="row" id="pwSl" style="margin-top:0"></div><p class="hint" id="pwSlS"></p>
+      <label class="c"><input type="checkbox" id="pwPl"><span data-t="pwPl"></span></label>
+      <div id="pwPlB"><p class="hint" id="pwNext" style="margin-top:0"></p><div id="pwL"></div><div class="row"><button id="pwA1" type="button" data-t="pwA1"></button><button id="pwA0" type="button" data-t="pwA0"></button></div>
+        <label class="c"><input type="checkbox" id="pwShow"><span data-t="pwShow"></span></label><p class="hint" id="pwLast"></p></div></div>
+  </section>
   <section id="fam2"><h2 data-t="ftT"></h2>
     <div id="ftLock" hidden><p class="hint" data-t="ftLockH" style="margin-top:0"></p><form id="ftForm"><label class="f" for="ftPin" data-t="ftPin"></label><input id="ftPin" type="password" inputmode="numeric" autocomplete="off" maxlength="4"><p class="err" id="ftErr" role="alert"></p><button class="p" data-t="ftIn"></button></form></div>
     <div id="ftBody"><label class="c"><input type="checkbox" id="ftOn"><span data-t="ftOn"></span></label><p class="hint" data-t="ftOnH" style="margin-top:0"></p>
@@ -245,7 +253,9 @@ progress{width:100%;margin-top:10px}
 </main>
 <script>
 "use strict";
-const T={vi:{faT:"Nhắn lên TV",faMsg:"Nhận tin nhắn khi TV đang mở app khác",faMsgH:"Bật rồi thì TV luôn nhận tin, không cần mở tDesKit. Điện thoại phải cùng Wi-Fi với TV.",faOver:"TV chưa cho tDesKit hiện trên ứng dụng khác nên chưa hiện được tin nhắn. Trên TV: mở tDesKit › Gia đình › Hiện trên ứng dụng khác.",
+const T={vi:{pwT:"Bật, tắt TV",pwIsOn:"TV đang bật",pwIsOff:"TV đang tắt màn hình",needPinH:"Nhập mã của bố mẹ ở phần Giờ xem TV trước.",pwOn:"Bật TV",pwOff:"Tắt TV",pwAll:"Tắt tất cả TV",pwAllQ:"Tắt tất cả TV ngay bây giờ?",pwAllD:"Đã tắt ",pwOnH:"Tắt giống nút nguồn trên remote. Bật chỉ được khi TV ngủ mà vẫn giữ mạng; rút điện thì không bật được.",pwOnW:"Đã gửi lệnh bật. TV sáng sau vài giây nếu còn giữ mạng.",e_admin:"TV chưa cho tDesKit tắt màn hình. Trên TV mở tDesKit, vào Gia đình rồi cấp quyền Tắt màn hình TV.",
+pwSl:"Tắt sau",pwSlN:"TV nhắc trước 1 phút, bấm OK trên remote để xem tiếp.",pwSlL:"TV tắt sau ",pwX:"Bỏ hẹn",pwPl:"Bật, tắt theo lịch",pwA1:"Thêm giờ bật",pwA0:"Thêm giờ tắt",pwShow:"Bật lên thì mở màn hình tTVKit",pwR1:"Bật lúc",pwR0:"Tắt lúc",pwD:["T2","T3","T4","T5","T6","T7","CN"],pwN1:"Lần tới: bật ",pwN0:"Lần tới: tắt ",pwL1:"Lần bật gần nhất: đúng giờ, ",pwL2:"Lần bật gần nhất: trễ ",pwL3:"Lần bật gần nhất: TV không tự sáng, ",
+faT:"Nhắn lên TV",faMsg:"Nhận tin nhắn khi TV đang mở app khác",faMsgH:"Bật rồi thì TV luôn nhận tin, không cần mở tDesKit. Điện thoại phải cùng Wi-Fi với TV.",faOver:"TV chưa cho tDesKit hiện trên ứng dụng khác nên chưa hiện được tin nhắn. Trên TV: mở tDesKit › Gia đình › Hiện trên ứng dụng khác.",
 faFrom:"Người gửi",faText:"Lời nhắn",faCam:"Chụp ảnh",faPick:"Chọn ảnh",faNoPic:"Bỏ ảnh",faSec:"Hiện trong",faAfter:"Sau đó",faA0:"Xem tiếp",faA1:"Dừng phim, về màn hình chính",faA2:"Dừng phim, tắt màn hình",faImp:"Quan trọng: viền vàng, chuông to, tạm dừng phim",faGo:"Gửi lên TV",faClr:"Xóa tất cả tin đã gửi",faOffH:"TV chưa cho tDesKit tắt màn hình, nên chỉ dừng phim và về màn hình chính. Cấp quyền trên TV: tDesKit › Gia đình.",
 faQ:["Ra ăn cơm","Làm bài tập","Đi ngủ","Bố mẹ sắp về","Tắt TV nhé"],faWho:"Bố mẹ",faEmpty:"Nhập lời nhắn hoặc chọn ảnh.",faSent:"Đã gửi",faClose:"Đóng trên TV",s_wait:"Chờ TV",s_show:"Đang hiện",s_seen:"Đã đọc",s_done:"Đã hiện",s_closed:"Đã đóng",s_old:"TV tắt, chưa hiện",e_overlay:"TV chưa cho tDesKit hiện trên ứng dụng khác.",e_msgoff:"Bật nhận tin nhắn trước đã.",e_nopin:"Đặt mã của bố mẹ trước đã.",e_timeoff:"Bật đếm giờ trước đã.",sec:" giây",min:" phút",hr:" giờ",
 ftT:"Giờ xem TV",ftLockH:"Phần này có mã riêng của bố mẹ, khác với mã PIN đang hiện trên TV.",ftPin:"Mã của bố mẹ (4 số)",ftIn:"Mở",ftBad:"Mã chưa đúng.",ftWait:"Sai nhiều lần. Đợi 5 phút rồi thử lại.",ftOn:"Đếm và giới hạn giờ xem",ftOnH:"Hết giờ thì TV hiện màn khóa, mở bằng mã của bố mẹ hoặc từ đây. Khôi phục cài đặt gốc TV vẫn thoát được.",
@@ -278,7 +288,9 @@ tMin:"Số phút",tName:"Tên (không bắt buộc)",tGo:"Đếm ngược",tUp:"
 home:"App trên TV",homeHint:"Chọn app mở nhanh: đang xem tTVKit thì bấm mũi tên xuống trên remote. Màn hình chính tTVKit cũng hiện các app này. Không chọn app nào thì hiện tất cả.",up:"Lên",
 multi:"Nhiều TV",multiHint:"Hồ sơ gồm toàn bộ tùy chỉnh, logo, ảnh, video và cả mật khẩu Wi-Fi khách.",exp:"Tải hồ sơ về",imp:"Nhập hồ sơ",impAsk:"Thay toàn bộ tùy chỉnh trên TV này bằng hồ sơ vừa chọn?",sync:"Tự đồng bộ từ địa chỉ",syncHint:"Đặt tệp hồ sơ .zip lên một địa chỉ https. TV kiểm tra mỗi 30 phút khi màn hình chờ đang chạy. Bản tải về sẽ thay các tùy chỉnh sửa tại đây.",syncNow:"Đồng bộ ngay",
 saved:"Đã lưu trên TV",saving:"Đang lưu…",up1:"Đang gửi",err:"Có lỗi: ",lost:"Không thấy TV. Mở lại tDesKit trên TV.",synced:"Đã nhập bản mới",e_disk:"TV hết chỗ trống",e_type:"Không hỗ trợ loại tệp này",e_big:"Tệp quá lớn",e_zip:"Hồ sơ hỏng hoặc không phải của tTVKit. Tùy chỉnh trên TV vẫn giữ nguyên."},
-en:{faT:"Message the TV",faMsg:"Show messages while the TV is on another app",faMsgH:"Once on, the TV always accepts messages without opening tDesKit. The phone must be on the same Wi-Fi.",faOver:"The TV has not allowed tDesKit to display over other apps, so messages cannot appear yet. On the TV: tDesKit › Family › Display over other apps.",
+en:{pwT:"Turn the TV on and off",pwIsOn:"The TV is on",pwIsOff:"The TV screen is off",needPinH:"Enter the parent code under Screen time first.",pwOn:"Turn on",pwOff:"Turn off",pwAll:"Turn off all TVs",pwAllQ:"Turn off all TVs now?",pwAllD:"Turned off ",pwOnH:"Turning off works like the power button on the remote. Turning on only works while the sleeping TV keeps its network; an unplugged TV cannot be turned on.",pwOnW:"Sent. The TV lights up in a few seconds if it still has a network connection.",e_admin:"The TV has not allowed tDesKit to turn the screen off. On the TV open tDesKit, go to Family and allow turning the screen off.",
+pwSl:"Turn off after",pwSlN:"The TV warns 1 minute before. Press OK on the remote to keep watching.",pwSlL:"The TV turns off in ",pwX:"Cancel timer",pwPl:"Turn on and off on a schedule",pwA1:"Add on time",pwA0:"Add off time",pwShow:"Open the tTVKit screen when turning on",pwR1:"On at",pwR0:"Off at",pwD:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],pwN1:"Next: on ",pwN0:"Next: off ",pwL1:"Last start: on time, ",pwL2:"Last start: late by ",pwL3:"Last start: the TV did not light up, ",
+faT:"Message the TV",faMsg:"Show messages while the TV is on another app",faMsgH:"Once on, the TV always accepts messages without opening tDesKit. The phone must be on the same Wi-Fi.",faOver:"The TV has not allowed tDesKit to display over other apps, so messages cannot appear yet. On the TV: tDesKit › Family › Display over other apps.",
 faFrom:"From",faText:"Message",faCam:"Take a photo",faPick:"Choose a photo",faNoPic:"Remove photo",faSec:"Show for",faAfter:"Then",faA0:"Keep watching",faA1:"Stop and go to the home screen",faA2:"Stop and turn the screen off",faImp:"Important: gold border, louder chime, pauses the video",faGo:"Send to TV",faClr:"Delete all sent messages",faOffH:"The TV has not allowed tDesKit to turn the screen off, so it will only stop and go to the home screen. Allow it on the TV: tDesKit › Family.",
 faQ:["Dinner is ready","Homework time","Time for bed","We are almost home","Please turn the TV off"],faWho:"Parents",faEmpty:"Type a message or choose a photo.",faSent:"Sent",faClose:"Close on TV",s_wait:"Waiting for TV",s_show:"On screen",s_seen:"Read",s_done:"Shown",s_closed:"Closed",s_old:"TV was off, not shown",e_overlay:"The TV has not allowed tDesKit to display over other apps.",e_msgoff:"Turn messages on first.",e_nopin:"Set the parent code first.",e_timeoff:"Turn screen time on first.",sec:" sec",min:" min",hr:" h",
 ftT:"Screen time",ftLockH:"This part has its own parent code, not the PIN shown on the TV.",ftPin:"Parent code (4 digits)",ftIn:"Open",ftBad:"Wrong code.",ftWait:"Too many tries. Wait 5 minutes.",ftOn:"Count and limit screen time",ftOnH:"When time is up the TV shows a lock screen, opened with the parent code or from here. A factory reset of the TV still gets around it.",
@@ -504,14 +516,14 @@ const famGo=async f=>{try{await f()}catch(e){if(!e.code&&!(e instanceof TypeErro
 const fop=(op,x)=>fa("POST","/api/family",JSON.stringify({op,...x}));
 const FA=(i,f,ev)=>$(i)[ev||"onclick"]=e=>{if(e&&e.type==="submit")e.preventDefault();famGo(f)};
 const dur=s=>{const m=Math.floor(s/60),h=Math.floor(m/60);return h?h+t("hr")+(m%60?" "+m%60+t("min"):""):m+t("min")};
-async function faPoll(){clearTimeout(faT0);try{if(!document.hidden)await fa("GET","/api/family",undefined,true)}catch(e){if(e.code===404){$("fam").hidden=$("fam2").hidden=$("fam3").hidden=true;return}}faT0=setTimeout(faPoll,3000)}
+async function faPoll(){clearTimeout(faT0);try{if(!document.hidden)await fa("GET","/api/family",undefined,true)}catch(e){if(e.code===404){$("fam").hidden=$("pw").hidden=$("fam2").hidden=$("fam3").hidden=true;return}}faT0=setTimeout(faPoll,3000)}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&tok)faPoll()});
 function fsel(id,l,v){const e=$(id);if(document.activeElement===e)return;if(!l.some(x=>x[0]===v))l=[...l,[v,dur(v*60)]].sort((a,b)=>a[0]-b[0]);const s=JSON.stringify(l);if(e.dataset.l!==s){e.dataset.l=s;e.replaceChildren(...l.map(x=>el("option",{value:x[0],textContent:x[1]})))}e.value=v}
 function faWords(){const q=t("faQ");$("faQuick").replaceChildren(...q.map(x=>el("button",{type:"button",textContent:x,onclick:()=>{$("faText").value=x}})));
   if(!$("faFrom").value)$("faFrom").value=store("faFrom")||t("faWho");
   const s=$("faSec").value||30;$("faSec").replaceChildren(...[15,30,60,180,300].map(x=>el("option",{value:x,textContent:x<60?x+t("sec"):x/60+t("min")})));$("faSec").value=s;ftKey="";if(F)faShow()}
 function faShow(){
-  if(!faPlaced){faPlaced=true;if(!F.msgOn&&!F.timeOn)$("fam").parentNode.append($("fam"),$("fam2"),$("fam3"))}   // chưa dùng: nằm cuối trang
+  if(!faPlaced){faPlaced=true;if(!F.msgOn&&!F.timeOn)$("fam").parentNode.append($("fam"),$("pw"),$("fam2"),$("fam3"))}   // chưa dùng: nằm cuối trang
   chk("faMsg",F.msgOn);$("faSend").hidden=!F.msgOn;$("faOver").hidden=!F.msgOn||F.overlay;$("faOffH").hidden=$("faAfter").value!=="off"||F.admin;$("faClr").hidden=!F.msgs.length;
   const s=JSON.stringify(F.msgs)+L;if($("faList").dataset.s!==s){$("faList").dataset.s=s;$("faList").replaceChildren(...F.msgs.map(m=>el("div",{className:"n"},
     el("p",{className:"hint",style:"margin:0",textContent:[m.from,new Date(m.at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),t("s_"+m.state)].join(" · ")}),
@@ -519,6 +531,7 @@ function faShow(){
     el("div",{className:"row",style:"margin-top:6px"},...(m.state==="show"||m.state==="wait"?[el("button",{type:"button",textContent:t("faClose"),onclick:()=>famGo(()=>fop("close",{id:m.id}))})]:[]),el("button",{type:"button",className:"x",textContent:t("del"),onclick:()=>famGo(()=>fop("del",{id:m.id}))})))))}
   const R=F.ok&&F.remote;$("fam3").hidden=!R;if(R){chk("reOn",R.on);$("reB").hidden=!R.on;$("reGo").disabled=!R.online;$("reS").textContent=t(R.online?"reOk":"reWait");
     const d=JSON.stringify(R.devs)+L;if($("reL").dataset.s!==d){$("reL").dataset.s=d;$("reL").replaceChildren(...R.devs.map(x=>el("div",{className:"app"},el("label",{textContent:x.name+" · "+new Date(x.at).toLocaleDateString()}),el("button",{type:"button",className:"x",textContent:t("del"),onclick:()=>{if(confirm(t("reAsk")))famGo(()=>fop("devDel",{id:x.id}))}}))))}}
+  pwDraw();
   $("ftLock").hidden=F.ok;$("ftBody").hidden=!F.ok;if(!F.ok)return;
   const r=F.rules;chk("ftOn",F.timeOn);$("ftMain").hidden=!F.timeOn;
   const need=!F.overlay?"faOver":!F.pinSet?"ftNoPin":!F.usage?"ftNoUse":"";$("ftNeed").hidden=!F.timeOn||!need;$("ftNeed").textContent=need&&t(need);
@@ -531,6 +544,21 @@ function faShow(){
   fsel("ftEvery",[[0,t("ftNever")],...[15,20,30,45,60].map(x=>[x,dur(x*60)])],r.breakEvery);fsel("ftOff",[[0,t("ftNever")],...[1,3,5,10,20].map(x=>[x,dur(x*60)])],r.offAfter);$("ftOffH").hidden=!r.offAfter||F.admin;
   chk("ftBed",r.bed);$("ftBedB").hidden=!r.bed;val("ftFrom",r.bedFrom);val("ftTo",r.bedTo);val("ftText",r.lockText);val("ftChores",r.chores);val("ftAsks",r.asks);chk("ftGuard",r.guard);
   const k=JSON.stringify([F.apps.length,r.free,L]);if(k!==ftKey){ftKey=k;$("ftApps").replaceChildren(...F.apps.map(p=>el("label",{className:"c"},el("input",{type:"checkbox",checked:r.free.includes(p.pkg),onchange:e=>{const f=F.rules.free.filter(x=>x!==p.pkg);if(e.target.checked)f.push(p.pkg);famGo(()=>fop("rules",{rules:{free:f}}))}}),p.label)))}}
+// ── bật, tắt TV ──
+const pwAt=x=>new Date(x).toLocaleString(L,{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+const pwList=()=>[...$("pwL").children].map(e=>e.r),pwSave=async()=>{await fop("plan",{plan:{list:pwList()}})};
+function pwRow(r){const s=t(r.on?"pwR1":"pwR0"),d=[...t("pwD")].map((n,i)=>{const k=""+(i+1),b=el("button",{type:"button",textContent:n,style:"padding:0;min-width:0",onclick:()=>{const v=r.days.includes(k)?r.days.replace(k,""):[...r.days+k].sort().join("");if(!v)return;r.days=v;set();famGo(pwSave)}}),set=()=>{const on=r.days.includes(k);b.setAttribute("aria-pressed",on);b.className=on?"p":""};set();return b});
+  const e=el("div",{className:"n"},el("div",{className:"row",style:"margin:0;align-items:center"},el("b",{textContent:s}),el("input",{type:"time",value:r.at,ariaLabel:s,style:"width:auto;flex:1",onchange:x=>{if(x.target.value){r.at=x.target.value;famGo(pwSave)}}}),el("button",{type:"button",className:"x",textContent:t("del"),onclick:()=>{e.remove();famGo(pwSave)}})),el("div",{style:"display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px"},...d));e.r=r;return e}
+function pwDraw(){const p=F.power;$("pw").hidden=!p&&F.ok;$("pwNeed").hidden=F.ok;$("pwB").hidden=!p;$("pwS").textContent=p?t(p.awake?"pwIsOn":"pwIsOff"):"";if(!p)return;
+  $("pwAdm").hidden=F.admin;$("pwOff").disabled=!F.admin;$("pwSlS").textContent=p.sleep?t("pwSlL")+dur(p.sleep+59):t("pwSlN");
+  const k=L+!!p.sleep;if($("pwSl").dataset.k!==k){$("pwSl").dataset.k=k;$("pwSl").replaceChildren(...[15,30,60,90].map(m=>el("button",{type:"button",textContent:dur(m*60),onclick:()=>famGo(()=>fop("sleep",{min:m}))})),...(p.sleep?[el("button",{type:"button",className:"x",textContent:t("pwX"),onclick:()=>famGo(()=>fop("sleep",{min:0}))})]:[]))}
+  chk("pwPl",p.plan.on);$("pwPlB").hidden=!p.plan.on;chk("pwShow",p.plan.show);
+  const s=L+""+JSON.stringify(p.plan.list);if($("pwL").dataset.s!==s&&!$("pwL").contains(document.activeElement)){$("pwL").dataset.s=s;$("pwL").replaceChildren(...p.plan.list.map(r=>pwRow({...r})))}
+  $("pwNext").textContent=p.next?t(p.next.on?"pwN1":"pwN0")+pwAt(p.next.at):"";
+  const l=p.last,m=l?(l.at-l.due)/1000:0;$("pwLast").textContent=!l?"":!l.ok?t("pwL3")+pwAt(l.due):m>=60?t("pwL2")+dur(m)+", "+pwAt(l.due):t("pwL1")+pwAt(l.due)}
+const pwAdd=(on,at)=>async()=>{const l=pwList();while(l.some(r=>r.on===on&&r.at===at)){const m=(+at.slice(0,2)*60+ +at.slice(3)+30)%1440;at=(""+Math.floor(m/60)).padStart(2,"0")+":"+(""+m%60).padStart(2,"0")}$("pwL").append(pwRow({on,at,days:"1234567"}));await pwSave()};
+FA("pwOn",async()=>{await fop("screen",{on:true});say(t("pwOnW"))});FA("pwOff",()=>fop("screen",{on:false}));FA("pwA1",pwAdd(true,"06:30"));FA("pwA0",pwAdd(false,"22:00"));
+FA("pwPl",()=>fop("plan",{plan:{on:$("pwPl").checked}}),"onchange");FA("pwShow",()=>fop("plan",{plan:{show:$("pwShow").checked}}),"onchange");
 FA("faMsg",()=>fop("msg",{on:$("faMsg").checked}),"onchange");FA("faAfter",async()=>faShow(),"onchange");FA("faClr",()=>fop("clear"));
 $("faFrom").onchange=()=>store("faFrom",$("faFrom").value);$("faCam").onclick=()=>$("faCamF").click();$("faPick").onclick=()=>$("faPicF").click();
 const faSet=b=>{faPic=b;if($("faImg").src)URL.revokeObjectURL($("faImg").src);$("faImg").hidden=$("faNoPic").hidden=!b;if(b)$("faImg").src=URL.createObjectURL(b);else $("faImg").removeAttribute("src")};
@@ -549,7 +577,7 @@ FA("ftYes",()=>fop("answer",{yes:true}));FA("ftNo",()=>fop("answer",{yes:false})
 [["ftWork","workMin",1],["ftRest","restMin",1],["ftEvery","breakEvery",1],["ftOff","offAfter",1],["ftAsks","asks",1],["ftFrom","bedFrom"],["ftTo","bedTo"],["ftText","lockText"],["ftChores","chores"]].forEach(([i,k,n])=>FA(i,()=>fop("rules",{rules:{[k]:n?+$(i).value||0:$(i).value}}),"onchange"));
 [["ftBed","bed"],["ftGuard","guard"]].forEach(([i,k])=>FA(i,()=>fop("rules",{rules:{[k]:$(i).checked}}),"onchange"));
 words();
-if(R){document.querySelectorAll("header,#fam,#fam2,#fam3").forEach(e=>e.hidden=true);$("exp").parentNode.hidden=true;window.tvLoaded=()=>!!S;window.tvFlush=async()=>{if(timer){clearTimeout(timer);await flush()}}}
+if(R){document.querySelectorAll("header,#fam,#pw,#fam2,#fam3").forEach(e=>e.hidden=true);$("exp").parentNode.hidden=true;window.tvLoaded=()=>!!S;window.tvFlush=async()=>{if(timer){clearTimeout(timer);await flush()}}}
 const h=location.hash.slice(1);if(h)history.replaceState(null,"","/");
 if(/^\d{6}$/.test(h))enter(h);else if(tok)load().catch(()=>{});else login();
 </script>

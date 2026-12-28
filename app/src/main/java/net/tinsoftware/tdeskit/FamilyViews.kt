@@ -344,6 +344,41 @@ class MessageView(ctx: Context, m: Family.Msg, usedMs: Long, private val seen: (
     }
 }
 
+/** "TV sắp tắt": phần còn lại của màn hình vẫn xem được. OK hoặc Back = xem tiếp. */
+@SuppressLint("ViewConstructor")
+class OffView(ctx: Context, private val keep: () -> Unit) : FrameLayout(ctx) {
+    private val ui = Ui(ctx, Store.shown.font)
+    private val w = Words(ctx)
+    private val born = SystemClock.elapsedRealtime()
+    private val line = ui.text(44, ui.bold).apply { gravity = Gravity.CENTER }
+
+    init {
+        val col = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            background = ui.box(0xF20B1220.toInt(), 40, 0xFFFBBF24.toInt())
+            setPadding(ui.px(60), ui.px(28), ui.px(60), ui.px(28))
+        }
+        left(60)
+        line.maxLines = 1
+        col.addView(line, LinearLayout.LayoutParams(-2, -2))
+        col.put(ui.text(30, ui.body, 0xFFCBD5E1.toInt()).apply { text = w.get(R.string.pw_keep); gravity = Gravity.CENTER }, ui.px(8))
+        addView(col, LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = ui.px(70) })
+        isFocusable = true
+        isFocusableInTouchMode = true
+        requestFocus()
+    }
+
+    fun left(sec: Int) { line.text = w.get(R.string.pw_soon, sec) }
+
+    override fun dispatchKeyEvent(e: KeyEvent): Boolean {
+        val ok = e.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || e.keyCode == KeyEvent.KEYCODE_ENTER || e.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER || e.keyCode == KeyEvent.KEYCODE_BACK
+        // vừa hiện ra thì chưa nhận phím: có thể đang bấm dở cho app khác
+        if (ok && e.action == KeyEvent.ACTION_UP && SystemClock.elapsedRealtime() - born > 1500) keep()
+        return ok || super.dispatchKeyEvent(e)
+    }
+}
+
 /** Phần Gia đình trong bảng chọn của app: bật tắt, cấp quyền, đặt mã, hạn mức. Chỉnh kỹ hơn thì dùng điện thoại hoặc PC. */
 class FamilyActivity : ServedActivity() {
     private lateinit var ui: Ui
@@ -477,6 +512,23 @@ class FamilyActivity : ServedActivity() {
                     .setPositiveButton(R.string.fam_remote_drop) { _, _ -> Remote.forget(d.id) }.setNegativeButton(R.string.auto_keep, null).show()
             }
         }
+        head(R.string.pw_title)
+        val left = if (Power.sleepAt > 0) ((Power.sleepAt - System.currentTimeMillis() + 59_999) / 60_000).toInt() else 0
+        row(getString(R.string.pw_sleep), if (left <= 0) getString(R.string.sw_off) else w.span(left), if (left > 0) yes else grey, side = { d ->
+            val steps = listOf(0, 15, 30, 60, 90, 120)
+            Power.sleep(if (d > 0) steps.firstOrNull { it > left } ?: 0 else steps.lastOrNull { it < left } ?: if (left == 0) 120 else 0)
+            Family.start(); rows()
+        }) {}
+        sw(R.string.pw_plan, Power.plan.active) {
+            if (Power.plan.list.isEmpty()) Toast.makeText(this, R.string.pw_plan_none, Toast.LENGTH_LONG).show()
+            else { Power.setPlan(Power.plan.copy(on = !Power.plan.on)); Family.start(); rows() }
+        }
+        Power.plan.takeIf { it.active }?.next(System.currentTimeMillis())?.let { (at, r) ->
+            col.put(ui.text(26, ui.body, 0xFFCBD5E1.toInt()).apply {
+                text = getString(if (r.on) R.string.pw_next_on else R.string.pw_next_off, java.text.SimpleDateFormat("EEE HH:mm", java.util.Locale.getDefault()).format(java.util.Date(at)))
+            }, ui.px(8), ui.px(1500))
+        }
+        if (Power.active && !Family.admin()) col.put(ui.text(26, ui.body, no).apply { setText(R.string.pw_admin) }, ui.px(8), ui.px(1500))
         head(R.string.fam_rules)
         row(getString(R.string.fam_pin), getString(if (Family.pinSet) R.string.fam_pin_change else R.string.fam_pin_none), if (Family.pinSet) yes else no) { askPin() }
         if (Family.timeOn) {

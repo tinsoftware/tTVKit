@@ -108,7 +108,7 @@
     <string name="ev_score">Bảng tỉ số</string>
     <string name="ev_wall">Khách gửi lời chúc</string>
     <string name="fam_title">Gia đình</string>
-    <string name="fam_running">Gia đình đang bật: nhận tin nhắn, đếm giờ xem</string>
+    <string name="fam_running">Gia đình đang bật: nhận tin nhắn, đếm giờ xem, hẹn giờ</string>
     <string name="fam_intro">Nhắn lên TV khi con đang xem, và đặt giờ xem mỗi ngày. Tắt hết thì app không chạy nền.</string>
     <string name="fam_msg">Nhận tin nhắn khi đang xem app khác</string>
     <string name="fam_time">Đếm và giới hạn giờ xem TV</string>
@@ -116,7 +116,7 @@
     <string name="fam_perm_over">Hiện trên ứng dụng khác (bắt buộc)</string>
     <string name="fam_perm_usage">Biết app nào đang mở</string>
     <string name="fam_perm_admin">Tắt màn hình TV, chặn gỡ app</string>
-    <string name="fam_admin_why">tDesKit chỉ dùng quyền này để tắt màn hình khi hết giờ. Khi quyền này đang bật thì TV không cho gỡ tDesKit; tắt Gia đình trong app để trả lại quyền.</string>
+    <string name="fam_admin_why">tDesKit chỉ dùng quyền này để tắt màn hình khi hết giờ hoặc tới giờ hẹn. Khi quyền này đang bật thì TV không cho gỡ tDesKit; tắt Gia đình trong app để trả lại quyền.</string>
     <string name="fam_ok">Đã cấp</string>
     <string name="fam_remote">Dùng từ xa (4G, 5G, Wi-Fi khác)</string>
     <string name="fam_remote_sw">Cho phép dùng từ xa qua Internet</string>
@@ -129,6 +129,15 @@
     <string name="fam_remote_many">Đã ghép 12 máy. Bỏ bớt máy cũ rồi thử lại.</string>
     <string name="fam_remote_done">Đã ghép điện thoại</string>
     <string name="fam_remote_how">Quét mã bằng máy ảnh của điện thoại. Mã dùng một lần, trong 10 phút.\n\nTin nhắn, ảnh, giờ xem và cài đặt được mã hóa giữa điện thoại và TV, máy chủ không đọc được.</string>
+    <string name="pw_title">Hẹn giờ bật, tắt TV</string>
+    <string name="pw_sleep">Tắt TV sau</string>
+    <string name="pw_plan">Lịch bật, tắt theo ngày</string>
+    <string name="pw_plan_none">Chưa có giờ nào. Thêm giờ trên điện thoại, phần Bật, tắt TV.</string>
+    <string name="pw_next_on">Lần tới: bật %1$s</string>
+    <string name="pw_next_off">Lần tới: tắt %1$s</string>
+    <string name="pw_soon">TV sẽ tắt sau %1$d giây</string>
+    <string name="pw_keep">Bấm OK để xem tiếp</string>
+    <string name="pw_admin">TV chưa cho tắt màn hình: cấp quyền Tắt màn hình TV ở trên.</string>
     <string name="fam_rules">Mã của bố mẹ và giờ xem</string>
     <string name="fam_pin">Mã của bố mẹ (4 số)</string>
     <string name="fam_pin_change">Đổi mã</string>
@@ -155,7 +164,7 @@
     <string name="fam_need_over">TV chưa cho tDesKit hiện trên ứng dụng khác.</string>
     <string name="fam_need_on">Bật đếm giờ xem TV trước đã.</string>
     <string name="fam_find">Tìm tDesKit trong danh sách rồi bật lên.</string>
-    <string name="fam_usage_still">TV vẫn chưa cho tDesKit biết app nào đang mở (mã %1$d).\n\nVào lại trang đó, tắt dòng tDesKit rồi bật lại. Vẫn không được thì trên máy tính mở tDesKit, bấm Gia đình rồi Cấp quyền cho TV.</string>
+    <string name="fam_usage_still">TV vẫn chưa cho tDesKit biết app nào đang mở (mã %1$d).\n\nTrên máy tính, mở tDesKit, bấm Gia đình rồi Cấp quyền cho TV (TV cần bật Gỡ lỗi).\n\nKhông có máy tính: vào lại trang đó, tắt dòng tDesKit rồi bật lại.</string>
     <string name="fam_no_page">TV này không có trang cấp quyền. Trên máy tính, mở tDesKit, bấm Gia đình rồi Cấp quyền cho TV; hoặc chạy lệnh:</string>
     <string name="fam_min">%1$d phút</string>
     <string name="fam_hour">%1$d giờ</string>

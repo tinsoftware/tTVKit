@@ -107,7 +107,7 @@
     <string name="ev_score">Scoreboard</string>
     <string name="ev_wall">Guest wishes</string>
     <string name="fam_title">Family</string>
-    <string name="fam_running">Family is on: messages and screen time</string>
+    <string name="fam_running">Family is on: messages, screen time, timers</string>
     <string name="fam_intro">Send messages to the TV while someone is watching, and set daily screen time. With everything off, nothing runs in the background.</string>
     <string name="fam_msg">Show messages over other apps</string>
     <string name="fam_time">Count and limit screen time</string>
@@ -128,6 +128,15 @@
     <string name="fam_remote_many">12 phones are paired. Remove an old one and try again.</string>
     <string name="fam_remote_done">Phone paired</string>
     <string name="fam_remote_how">Scan with your phone camera. The code works once, within 10 minutes.\n\nMessages, photos, screen time and settings are encrypted between your phone and the TV. The server cannot read them.</string>
+    <string name="pw_title">Turn the TV on and off</string>
+    <string name="pw_sleep">Turn off after</string>
+    <string name="pw_plan">Daily on and off times</string>
+    <string name="pw_plan_none">No times yet. Add them on your phone, under Turn the TV on and off.</string>
+    <string name="pw_next_on">Next: on %1$s</string>
+    <string name="pw_next_off">Next: off %1$s</string>
+    <string name="pw_soon">The TV will turn off in %1$d seconds</string>
+    <string name="pw_keep">Press OK to keep watching</string>
+    <string name="pw_admin">The TV has not allowed turning the screen off: grant that permission above.</string>
     <string name="fam_rules">Parent code and limits</string>
     <string name="fam_pin">Parent code (4 digits)</string>
     <string name="fam_pin_change">Change</string>
@@ -154,7 +163,7 @@
     <string name="fam_need_over">The TV has not allowed tDesKit to display over other apps.</string>
     <string name="fam_need_on">Turn screen time on first.</string>
     <string name="fam_find">Find tDesKit in the list and turn it on.</string>
-    <string name="fam_usage_still">The TV still does not let tDesKit see which app is open (code %1$d).\n\nOpen that page again, switch tDesKit off, then on. If it still fails, open tDesKit on your PC, click Family, then Grant TV permissions.</string>
+    <string name="fam_usage_still">The TV still does not let tDesKit see which app is open (code %1$d).\n\nOn your PC, open tDesKit, click Family, then Grant TV permissions (debugging must be on).\n\nNo PC: open that page again, switch tDesKit off, then on.</string>
     <string name="fam_no_page">This TV has no page for this. On your PC, open tDesKit, click Family, then Grant TV permissions; or run:</string>
     <string name="fam_min">%1$d min</string>
     <string name="fam_hour">%1$d h</string>
